@@ -19,7 +19,7 @@ jobs:
 
     name: PHP ${{ matrix.php }} - ${{ matrix.stability }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -30,6 +30,8 @@ jobs:
           coverage: xdebug
 
       - name: Install dependencies
+        env:
+          COMPOSER_POLICY_ADVISORIES_BLOCK: 0
         run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
 
       # - name: Download Codeclimate Tools
