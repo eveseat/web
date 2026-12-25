@@ -22,6 +22,8 @@
 
 namespace Seat\Web\Http\Controllers\Tools;
 
+use Illuminate\Support\Facades\Gate;
+use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Services\Models\Note;
 use Seat\Web\Http\Controllers\Controller;
 use Seat\Web\Http\Validation\NewIntelNote;
@@ -39,7 +41,7 @@ class NotesController extends Controller
      */
     public function show(int $id)
     {
-        return response()->json(Note::find($id));
+        return response()->json($this->getNote($id));
     }
 
     /**
@@ -48,9 +50,14 @@ class NotesController extends Controller
      */
     public function store(NewIntelNote $request)
     {
+        $object_type = $request->input('object_type');
+        $object_id = (int) $request->input('object_id');
+
+        $this->authorizeNote($object_type, $object_id);
+
         Note::create([
-            'object_type' => $request->input('object_type'),
-            'object_id' => $request->input('object_id'),
+            'object_type' => $object_type,
+            'object_id' => $object_id,
             'title' => $request->input('title'),
             'note' => $request->input('note'),
         ]);
@@ -66,7 +73,7 @@ class NotesController extends Controller
      */
     public function update(NewIntelNote $request, int $id)
     {
-        $note = Note::find($id);
+        $note = $this->getNote($id);
 
         if (! is_null($request->input('title')))
             $note->title = $request->input('title');
@@ -86,9 +93,35 @@ class NotesController extends Controller
      */
     public function destroy(int $id)
     {
-        Note::destroy($id);
+        $this->getNote($id)->delete();
 
         return redirect()->back()
             ->with('success', 'Note deleted');
+    }
+
+    /**
+     * @param  int  $id
+     * @return \Seat\Services\Models\Note
+     */
+    private function getNote(int $id)
+    {
+        $note = Note::findOrFail($id);
+
+        $this->authorizeNote($note->object_type, $note->object_id);
+
+        return $note;
+    }
+
+    /**
+     * @param  string|null  $object_type
+     * @param  int  $object_id
+     */
+    private function authorizeNote(?string $object_type, int $object_id)
+    {
+        // characters are the only notes with a page and permission
+        if ($object_type === CharacterInfo::class)
+            Gate::authorize('character.intel', CharacterInfo::findOrFail($object_id));
+        else
+            Gate::authorize('global.superuser');
     }
 }

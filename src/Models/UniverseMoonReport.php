@@ -25,6 +25,7 @@ namespace Seat\Web\Models;
 use Illuminate\Database\Eloquent\Model;
 use Seat\Eveapi\Models\Sde\InvType;
 use Seat\Eveapi\Models\Sde\Moon;
+use Seat\Web\Traits\PurifiesHtml;
 
 /**
  * Class UniverseMoonReport.
@@ -33,6 +34,8 @@ use Seat\Eveapi\Models\Sde\Moon;
  */
 class UniverseMoonReport extends Model
 {
+    use PurifiesHtml;
+
     /**
      * @var bool
      */
@@ -57,6 +60,23 @@ class UniverseMoonReport extends Model
      * @var \stdClass
      */
     private $moon_indicators;
+
+    /**
+     * @param  string|null  $value
+     */
+    public function setNotesAttribute(?string $value)
+    {
+        $this->attributes['notes'] = self::purifyHtml($value);
+    }
+
+    /**
+     * @return string
+     */
+    public function getSafeNotesAttribute(): string
+    {
+        // rows saved before purify on write are still raw
+        return self::purifyHtml($this->notes);
+    }
 
     /**
      * @return \stdClass

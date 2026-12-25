@@ -171,7 +171,7 @@ class MoonsController extends Controller
 
         return response()->json([
             'report' => $moon->formatReport(),
-            'notes' => $moon->notes,
+            'notes' => $moon->safe_notes,
         ]);
     }
 }

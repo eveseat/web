@@ -27,6 +27,7 @@ use Seat\Eveapi\Models\CorporationProjects\CorporationProject;
 use Seat\Web\Http\Controllers\Controller;
 use Seat\Web\Http\DataTables\Corporation\Financial\ProjectDataTable;
 use Seat\Web\Http\DataTables\Scopes\CorporationScope;
+use Seat\Web\Traits\PurifiesHtml;
 
 /**
  * Class StructureController.
@@ -35,6 +36,8 @@ use Seat\Web\Http\DataTables\Scopes\CorporationScope;
  */
 class ProjectController extends Controller
 {
+    use PurifiesHtml;
+
     /**
      * @param  \Seat\Eveapi\Models\Corporation\CorporationInfo  $corporation
      * @param  \Seat\Web\Http\DataTables\Corporation\Military\StructureDataTable  $dataTable
@@ -55,11 +58,13 @@ class ProjectController extends Controller
     public function getProject(CorporationInfo $corporation, string $project_id)
     {
         $project = CorporationProject::with('contributors', 'creator')
+            ->where('corporation_id', $corporation->corporation_id)
             ->where('id', $project_id)
-            ->first();
+            ->firstOrFail();
+        $description = self::purifyHtml($project->description);
         $config = $this->normalizeProjectConfiguration($project->configuration);
 
-        return view('web::corporation.projects.modals.content', compact('corporation', 'project', 'config'));
+        return view('web::corporation.projects.modals.content', compact('corporation', 'project', 'description', 'config'));
     }
 
     /**

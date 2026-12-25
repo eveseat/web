@@ -30,7 +30,8 @@ Route::get('/{corporation}')
 
 Route::delete('/{corporation}')
     ->name('seatcore::corporation.destroy')
-    ->uses('CorporationsController@destroy');
+    ->uses('CorporationsController@destroy')
+    ->middleware('can:global.superuser');
 
 Route::get('/{corporation}/assets')
     ->name('seatcore::corporation.view.assets')
