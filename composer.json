@@ -33,6 +33,7 @@
     "eveseat/eseye": "^3.2",
     "eveseat/eveapi": "^5.0.34",
     "eveseat/services": "^5.1",
+    "ezyang/htmlpurifier": "^4.17",
     "guzzlehttp/guzzle": "^7.0",
     "intervention/image": "^2.0",
     "laravel/framework": "^10.0",

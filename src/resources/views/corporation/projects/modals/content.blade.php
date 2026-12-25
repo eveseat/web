@@ -5,7 +5,7 @@
     <div class="media-body">
         <h5 class="mt-0">{{ $project->name }}</h5>
         <p class="text-justify">
-            {!! $project->description ?: trans('web::seat.no_description') !!}
+            {!! $description ?: trans('web::seat.no_description') !!}
         </p>
     </div>
 </div>

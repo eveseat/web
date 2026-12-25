@@ -32,7 +32,7 @@
           <div class="media mb-3">
             <img src="{{ $squad->logo }}" width="128" height="128" class="align-self-center mr-3" />
             <div class="media-body">
-              <p>{!! $squad->description !!}</p>
+              <p>{!! $squad->safe_description !!}</p>
             </div>
           </div>
 

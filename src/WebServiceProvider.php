@@ -317,6 +317,7 @@ class WebServiceProvider extends AbstractSeatPlugin
 
         Validator::extend('cron', 'Seat\Web\Http\Validation\Custom\Cron@validate');
         Validator::extend('artisan', 'Seat\Web\Http\Validation\Custom\ArtisanCommand@validate');
+        Validator::extend('public_url', 'Seat\Web\Http\Validation\Custom\PublicUrl@validate', 'The :attribute must be a public http(s) URL.');
     }
 
     /**

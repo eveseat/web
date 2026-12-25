@@ -28,6 +28,7 @@ use GuzzleHttp\Exception\RequestException;
 use Parsedown;
 use Seat\Services\Traits\VersionsManagementTrait;
 use Seat\Web\Http\Controllers\Controller;
+use Seat\Web\Http\Validation\Custom\PublicUrl;
 use Seat\Web\Http\Validation\Customlink;
 use Seat\Web\Http\Validation\PackageChangelog;
 use Seat\Web\Http\Validation\PackageVersionCheck;
@@ -340,8 +341,7 @@ class SeatController extends Controller
                 $changelog = '';
 
                 // retrieve releases from provided API endpoint
-                $client = new Client();
-                $response = $client->request('GET', $uri);
+                $response = $this->getChangelogClient()->request('GET', $uri);
 
                 // decode the response
                 $json_object = json_decode($response->getBody());
@@ -393,8 +393,7 @@ class SeatController extends Controller
         try {
             return cache()->remember($this->getChangelogCacheKey($uri), 30, function () use ($uri) {
                 // retrieve changelog from provided uri
-                $client = new Client();
-                $response = $client->request('GET', $uri);
+                $response = $this->getChangelogClient()->request('GET', $uri);
 
                 // spawn a new Markdown parser
                 $parser = new Parsedown();
@@ -413,6 +412,20 @@ class SeatController extends Controller
         }
 
         return '';
+    }
+
+    /**
+     * @return \GuzzleHttp\Client
+     */
+    private function getChangelogClient()
+    {
+        return new Client([
+            'allow_redirects' => [
+                'max' => 5,
+                'protocols' => ['http', 'https'],
+                'on_redirect' => [new PublicUrl, 'onRedirect'],
+            ],
+        ]);
     }
 
     /**
