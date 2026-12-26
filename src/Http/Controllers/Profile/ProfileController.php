@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Eveapi\Models\RefreshToken;
 use Seat\Services\Settings\Profile;
+use Seat\Web\Events\CharacterUnlinked;
 use Seat\Web\Http\Controllers\Controller;
 use Seat\Web\Http\Validation\EmailUpdate;
 use Seat\Web\Http\Validation\ProfileSettings;
@@ -283,10 +284,15 @@ class ProfileController extends Controller
         ]);
 
         // remove link between character and active account
-        auth()->user()
+        $token = auth()->user()
             ->refresh_tokens()
             ->where('character_id', $character->character_id)
-            ->delete();
+            ->firstOrFail();
+
+        // the token has not been revoked, so only report the unlink
+        $token->deleteQuietly();
+
+        event(new CharacterUnlinked($token));
 
         return redirect()->back()
             ->with('success', sprintf('%s has been successfully removed from your account.', $character->name));
