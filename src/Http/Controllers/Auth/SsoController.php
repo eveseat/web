@@ -223,11 +223,12 @@ class SsoController extends Controller
             'version' => RefreshToken::CURRENT_VERSION,
         ])->save();
 
-        // restore soft deleted token if any
+        // restore soft deleted token if any - through the model, so observers are told
         RefreshToken::onlyTrashed()
             ->where('character_id', $eve_user->id)
             ->where('user_id', $seat_user->id)
-            ->restore();
+            ->first()
+            ?->restore();
     }
 
     /**
