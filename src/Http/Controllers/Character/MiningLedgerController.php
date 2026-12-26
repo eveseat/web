@@ -60,6 +60,8 @@ class MiningLedgerController extends Controller
                                   ->orderBy('time', 'desc')
                                   ->get();
 
+        abort_if($entries->isEmpty(), 404);
+
         return view('web::common.minings.modals.details.content', compact('character', 'entries'));
     }
 }

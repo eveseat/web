@@ -41,7 +41,7 @@ use Seat\Web\Commands\Seat\Admin\Login as AdminLoginCommand;
 use Seat\Web\Commands\Seat\Filters\Update as FilterUpdateCommand;
 use Seat\Web\Database\Seeders\ScheduleSeeder;
 use Seat\Web\Events\Attempt;
-use Seat\Web\Events\CharacterFilterDataUpdate;
+use Seat\Web\Events\AuthedCharacterFilterDataUpdate;
 use Seat\Web\Events\Login;
 use Seat\Web\Events\Logout;
 use Seat\Web\Events\SecLog;
@@ -59,9 +59,9 @@ use Seat\Web\Http\Middleware\Authenticate;
 use Seat\Web\Http\Middleware\Locale;
 use Seat\Web\Http\Middleware\RegistrationAllowed;
 use Seat\Web\Http\Middleware\Requirements;
+use Seat\Web\Listeners\AuthedCharacterFilterDataUpdatedSquads;
+use Seat\Web\Listeners\AuthedCharacterFilterDataUpdatedTokens;
 use Seat\Web\Listeners\CharacterBatchProcessed;
-use Seat\Web\Listeners\CharacterFilterDataUpdatedSquads;
-use Seat\Web\Listeners\CharacterFilterDataUpdatedTokens;
 use Seat\Web\Models\Squads\SquadMember;
 use Seat\Web\Models\Squads\SquadRole;
 use Seat\Web\Observers\CharacterRoleObserver;
@@ -297,8 +297,8 @@ class WebServiceProvider extends AbstractSeatPlugin
         // Custom Events
         Event::listen('security.log', SecLog::class);
         Event::listen(\Seat\Eveapi\Events\CharacterBatchProcessed::class, CharacterBatchProcessed::class);
-        Event::listen(CharacterFilterDataUpdate::class, CharacterFilterDataUpdatedSquads::class);
-        Event::listen(CharacterFilterDataUpdate::class, CharacterFilterDataUpdatedTokens::class);
+        Event::listen(AuthedCharacterFilterDataUpdate::class, AuthedCharacterFilterDataUpdatedSquads::class);
+        Event::listen(AuthedCharacterFilterDataUpdate::class, AuthedCharacterFilterDataUpdatedTokens::class);
 
         // Characters / Corporations first auth - Jobs Events
         CharacterRole::observe(CharacterRoleObserver::class);
@@ -317,6 +317,7 @@ class WebServiceProvider extends AbstractSeatPlugin
 
         Validator::extend('cron', 'Seat\Web\Http\Validation\Custom\Cron@validate');
         Validator::extend('artisan', 'Seat\Web\Http\Validation\Custom\ArtisanCommand@validate');
+        Validator::extend('public_url', 'Seat\Web\Http\Validation\Custom\PublicUrl@validate', 'The :attribute must be a public http(s) URL.');
     }
 
     /**
@@ -541,7 +542,6 @@ class WebServiceProvider extends AbstractSeatPlugin
                     'esi-characters.read_notifications.v1',
                     'esi-characters.read_standings.v1',
                     'esi-characters.read_titles.v1',
-                    'esi-characterstats.read.v1',
                     'esi-clones.read_clones.v1',
                     'esi-clones.read_implants.v1',
                     'esi-contracts.read_character_contracts.v1',
@@ -583,6 +583,7 @@ class WebServiceProvider extends AbstractSeatPlugin
                     'esi-universe.read_structures.v1',
                     'esi-wallet.read_character_wallet.v1',
                     'esi-wallet.read_corporation_wallets.v1',
+                    'esi-corporations.read_projects.v1',
                 ],
             ],
         ]);
@@ -596,7 +597,6 @@ class WebServiceProvider extends AbstractSeatPlugin
         Profile::define('skin', 'default');
         Profile::define('language', 'en');
         Profile::define('mail_threads', 'yes');
-        Profile::define('page_limit', 10);
 
         // Numbers
         Profile::define('thousand_separator', ' ');

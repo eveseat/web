@@ -61,11 +61,13 @@
               arr.slice(i * size, i * size + size)
           );
 
+      const escape_html = (text) => $('<div>').text(text).html().replace(/"/g, '&quot;');
+
       const card_factory = (data) => `<div class="col mb-4">
                                         <div class="card h-100" data-link="${data.link}" style="cursor: pointer";>
-                                            <img src="${data.logo}" alt="${data.name}" width="128" class="card-img-top" />
+                                            <img src="${data.logo}" alt="${escape_html(data.name)}" width="128" class="card-img-top" />
                                             <div class="card-body pb-0">
-                                                <h5 class="card-title">${data.name}</h5>
+                                                <h5 class="card-title">${escape_html(data.name)}</h5>
                                                 <p class="card-text">${data.summary}</p>
                                                 <ul class="list-group list-group-flush">
                                                     <li class="list-group-item">

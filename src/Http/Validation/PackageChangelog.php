@@ -45,7 +45,8 @@ class PackageChangelog extends FormRequest
     public function rules()
     {
         return [
-            'uri' => 'required:url',
+            // public_url blocks hosts that resolve internally
+            'uri' => 'required|url|public_url',
             'body' => 'string',
             'tag' => 'string',
         ];

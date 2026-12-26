@@ -66,10 +66,7 @@ class IntelController extends Controller
     public function getTopWalletJournalData(CharacterInfo $character)
     {
 
-        if (! request()->has('characters'))
-            return abort(500);
-
-        $requested_characters = (array) request()->input('characters');
+        $requested_characters = (array) request()->input('characters', []);
         $character_ids = collect($character->character_id);
 
         if ($character->refresh_token) {
@@ -134,10 +131,7 @@ class IntelController extends Controller
     public function getTopTransactionsData(CharacterInfo $character)
     {
 
-        if (! request()->has('characters'))
-            return abort(500);
-
-        $requested_characters = (array) request()->input('characters');
+        $requested_characters = (array) request()->input('characters', []);
         $character_ids = collect($character->character_id);
 
         if ($character->refresh_token) {
@@ -196,10 +190,7 @@ class IntelController extends Controller
     public function getTopMailFromData(CharacterInfo $character)
     {
 
-        if (! request()->has('characters'))
-            return abort(500);
-
-        $requested_characters = (array) request()->input('characters');
+        $requested_characters = (array) request()->input('characters', []);
         $character_ids = collect($character->character_id);
 
         if ($character->refresh_token) {

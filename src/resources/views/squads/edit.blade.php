@@ -116,7 +116,7 @@
         theme: 'snow'
     });
 
-    editor.setContents(editor.clipboard.convert('{!! addslashes($squad->description) !!}'), 'silent');
+    editor.setContents(editor.clipboard.convert(@json($squad->safe_description)), 'silent');
 
     $('#squad-logo')
         .on('mouseenter', function () {

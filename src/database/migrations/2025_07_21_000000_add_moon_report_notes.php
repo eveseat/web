@@ -20,26 +20,32 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-namespace Seat\Web\Events;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
-use Illuminate\Queue\SerializesModels;
-use Seat\Eveapi\Models\Character\CharacterInfo;
-use Seat\Web\Models\User;
-
-/**
- * This event is fired when character filters, like used in squads, need to recompute because the data they are based on changed.
- */
-class CharacterFilterDataUpdate
-{
-    use SerializesModels;
-
-    public CharacterInfo $character;
+return new class extends Migration {
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
+    public function up()
+    {
+        Schema::table('universe_moon_reports', function (Blueprint $table) {
+            $table->string('notes')->default('');
+        });
+    }
 
     /**
-     * @param  User  $user
+     * Reverse the migrations.
+     *
+     * @return void
      */
-    public function __construct(CharacterInfo $character)
+    public function down()
     {
-        $this->character = $character;
+        Schema::table('universe_moon_reports', function (Blueprint $table) {
+            $table->dropColumn('notes');
+        });
     }
-}
+};

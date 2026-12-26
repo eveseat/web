@@ -46,7 +46,7 @@ class Squad extends FormRequest
                 'max:255',
             ],
             'type' => 'required|in:manual,auto,hidden',
-            'description' => 'required',
+            'description' => 'required|string',
             'logo' => 'mimes:jpeg,jpg,png|max:2000',
             'filters' => 'json',
         ];

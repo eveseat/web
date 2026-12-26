@@ -44,6 +44,7 @@ return [
     'id' => 'ID|IDs',
     'type' => 'Type|Types',
     'expiry' => 'Expiry',
+    'no_expiry' => 'No Expiry',
     'never' => 'Never',
     'detail' => 'Detail|Details',
     'delete' => 'Delete',
@@ -58,12 +59,14 @@ return [
     'owner' => 'Owner',
     'general' => 'General',
     'description' => 'Description',
+    'no_description' => 'No Description',
     'labels' => 'Labels',
     'created' => 'Created',
     'issuer' => 'Issuer',
     'title' => 'Title|Titles',
     'price' => 'Price',
     'reward' => 'Reward',
+    'no_reward' => 'No Reward',
     'collateral' => 'Collateral',
     'assignee' => 'Assignee',
     'acceptor' => 'Acceptor',
@@ -104,6 +107,7 @@ return [
     'week' => 'week',
     'day' => 'day',
     'save' => 'Save',
+    'unlimited' => 'Unlimited',
 
     // Requirements
     'requirements' => 'Requirements',
@@ -201,6 +205,8 @@ return [
     'tracking' => 'Tracking',
     'about' => 'About',
     'market_browser' => 'Market Browser',
+    'project' => 'Project|Projects',
+    'last_modified' => 'Last Modified',
 
     'assets' => 'Assets',
     'location_flag' => 'Location Flag',
@@ -430,6 +436,14 @@ return [
     'tp_versions' => 'Third Party Versions',
     'installed' => 'Installed',
     'current' => 'Current',
+    'ccp_sde_latest' => 'Latest from CCP',
+    'ccp_sde_unknown' => 'could not be checked',
+    'ccp_sde_status_latest' => 'Latest',
+    'ccp_sde_status_new' => 'New Available',
+    'ccp_sde_status_outdated' => 'OUTDATED',
+    'ccp_sde_hint_latest' => 'You have CCP\'s latest build.',
+    'ccp_sde_hint_new' => 'CCP has released a newer build than yours. SeAT installs newer builds once a SeAT update supports them.',
+    'ccp_sde_hint_outdated' => 'This SeAT version installs build :build. Run php artisan eve:update:sde to apply it now, otherwise the scheduled SDE update will.',
     'url' => 'URL',
     'google_analytics' => 'Google Analytics',
     'allow_tracking' => 'Allow Tracking',
@@ -496,6 +510,7 @@ return [
     'update_transactions' => 'Update Transactions',
     'update_wallet' => 'Update Wallet',
     'update_loyalty_points' => 'Update Loyalty Points',
+    'update_projects' => 'Update Projects',
 
     // Character
     'joined_curr_corp' => 'Joined Current Corporation',
@@ -717,7 +732,8 @@ return [
     'user_sharelink' => 'User Sharing',
     'user_sharelink_description' => 'You can generate a sharing link that can be shared with other SeAT users to allow them to view your linked characters information.',
     'user_sharelink_generate' => 'Generate Link',
-    'page_limit' => 'Page Limit',
+    'unknown_scopes_profile' => 'Unknown (Profile not found)',
+    'scopes_profile' => 'Scopes Profile',
 
     // Queue
     'queue_manage' => 'Queue Management',
@@ -769,4 +785,21 @@ return [
     'sde_version' => 'SDE Version',
     'render_in' => 'Rendered In',
     'copyright' => 'Copyright',
+
+    // Projects
+    'contributor' => 'Contributor|Contributors',
+    'contributed' => 'Contributed',
+    'no_contributions' => 'No Contributions',
+    'no_configuration_project' => 'No configuration available for this project',
+    'project_setting' => 'Setting',
+    'career' => 'Career',
+
+    'financial' => 'Financial',
+    'reward_initial' => 'Initial Reward',
+    'reward_remaining' => 'Remaining Reward',
+    'contribution_reward' => 'Reward per Contribution',
+    'contribution_rules' => 'Contribution Rules',
+    'participation_limit' => 'Participation Limit',
+    'submission_limit' => 'Submission Limit',
+    'submission_multiplier' => 'Submission Multiplier',
 ];

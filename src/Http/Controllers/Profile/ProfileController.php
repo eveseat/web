@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Eveapi\Models\RefreshToken;
 use Seat\Services\Settings\Profile;
+use Seat\Web\Events\CharacterUnlinked;
 use Seat\Web\Http\Controllers\Controller;
 use Seat\Web\Http\Validation\EmailUpdate;
 use Seat\Web\Http\Validation\ProfileSettings;
@@ -65,24 +66,12 @@ class ProfileController extends Controller
         // available options
         $skins = config('web.skins');
         $sidebar = Profile::$options['sidebar'];
-        $page_limit = Profile::$options['page_limit'];
         $thousand = Profile::$options['thousand_seperator'];
         $decimal = Profile::$options['decimal_seperator'];
 
-        return view(
-            'web::profile.view',
-            compact(
-                'user',
-                'history',
-                'characters',
-                'skins',
-                'languages',
-                'sidebar',
-                'page_limit',
-                'thousand',
-                'decimal'
-            )
-        );
+        return view('web::profile.view',
+            compact('user', 'history', 'characters', 'skins', 'languages',
+                'sidebar', 'thousand', 'decimal'));
     }
 
     /**
@@ -96,7 +85,9 @@ class ProfileController extends Controller
             ->where('user_id', $user_id)
             ->first();
 
-        return view('web::profile.modals.scopes.content', ['scopes' => $token->scopes]);
+        $profile_name = collect(setting('sso_scopes'))->where('id', $token->scopes_profile)->first()->name ?? null;
+
+        return view('web::profile.modals.scopes.content', ['scopes' => $token->scopes, 'profile_name' => $profile_name]);
     }
 
     /**
@@ -113,7 +104,6 @@ class ProfileController extends Controller
         Profile::set('language', $request->language);
         Profile::set('sidebar', $request->sidebar);
         Profile::set('mail_threads', $request->mail_threads);
-        Profile::set('page_limit', $request->page_limit);
 
         Profile::set('thousand_seperator', $request->thousand_seperator);
         Profile::set('decimal_seperator', $request->decimal_seperator);
@@ -294,10 +284,15 @@ class ProfileController extends Controller
         ]);
 
         // remove link between character and active account
-        auth()->user()
+        $token = auth()->user()
             ->refresh_tokens()
             ->where('character_id', $character->character_id)
-            ->delete();
+            ->firstOrFail();
+
+        // the token has not been revoked, so only report the unlink
+        $token->deleteQuietly();
+
+        event(new CharacterUnlinked($token));
 
         return redirect()->back()
             ->with('success', sprintf('%s has been successfully removed from your account.', $character->name));

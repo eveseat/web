@@ -30,7 +30,8 @@ Route::get('/{alliance}')
 
 Route::delete('/{alliance}')
     ->name('seatcore::alliance.destroy')
-    ->uses('AlliancesController@destroy');
+    ->uses('AlliancesController@destroy')
+    ->middleware('can:global.superuser');
 
 Route::get('/{alliance}/contacts')
     ->name('seatcore::alliance.view.contacts')

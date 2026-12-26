@@ -22,6 +22,7 @@
 
 namespace Seat\Web\Http\Controllers\Character;
 
+use Illuminate\Support\Facades\Gate;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Eveapi\Models\Killmails\Killmail;
 use Seat\Web\Http\Controllers\Controller;
@@ -54,6 +55,19 @@ class KillmailController extends Controller
      */
     public function show(CharacterInfo $character, Killmail $killmail)
     {
+        // the killmail may come from another character selected in the table
+        $character_ids = $killmail->attackers->pluck('character_id')->push($killmail->victim->character_id);
+        $has_access = $character_ids->contains($character->character_id) ||
+            CharacterInfo::with('affiliation')->whereIn('character_id', $character_ids)->get()->contains(function ($participant) {
+                return Gate::allows('character.killmail', $participant);
+            });
+
+        // or be listed without any character selected
+        if (! $has_access)
+            $has_access = (new KillMailCharacterScope)->apply(Killmail::where('killmail_id', $killmail->killmail_id))->exists();
+
+        abort_unless($has_access, 404);
+
         return view('web::common.killmails.modals.show.content', compact('killmail'));
     }
 }
