@@ -706,6 +706,7 @@ return [
     'user_sharelink_generate' => 'Generate Link',
     'unknown_scopes_profile' => 'Unbekannt (SSO-Scope-Profil nicht gefunden)',
     'scopes_profile' => 'SSO-Scope-Profil',
+    'page_limit' => 'Seitenlimit',
 
     // Queue
     'queue_manage' => 'Warteschlange Verwaltung',
