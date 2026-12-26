@@ -58,6 +58,8 @@ class ContractsController extends Controller
      */
     public function show(CorporationInfo $corporation, int $contract_id)
     {
+        abort_unless($corporation->contracts()->where('contract_id', $contract_id)->exists(), 404);
+
         $contract = ContractDetail::with(
             'acceptor',
             'assignee',
@@ -71,7 +73,7 @@ class ContractsController extends Controller
             'end_location',
             'end_location.solar_system',
             'end_location.solar_system.region'
-        )->find($contract_id);
+        )->findOrFail($contract_id);
 
         return view('web::common.contracts.modals.details.content', compact('contract'));
     }

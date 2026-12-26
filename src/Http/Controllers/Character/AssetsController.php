@@ -22,7 +22,6 @@
 
 namespace Seat\Web\Http\Controllers\Character;
 
-use Seat\Eveapi\Models\Assets\CharacterAsset;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Web\Http\Controllers\Controller;
 use Seat\Web\Http\DataTables\Character\Intel\Assets\DataTable;
@@ -52,7 +51,7 @@ class AssetsController extends Controller
      */
     public function getFitting(CharacterInfo $character, int $item_id)
     {
-        $asset = CharacterAsset::find($item_id);
+        $asset = $character->assets()->findOrFail($item_id);
 
         return view('web::common.assets.modals.fitting.content', compact('asset'));
     }
@@ -64,7 +63,7 @@ class AssetsController extends Controller
      */
     public function getContainer(CharacterInfo $character, int $item_id)
     {
-        $asset = CharacterAsset::find($item_id);
+        $asset = $character->assets()->findOrFail($item_id);
 
         return view('web::character.assets.modals.container.content', compact('asset'));
     }

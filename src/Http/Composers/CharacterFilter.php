@@ -20,28 +20,26 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-namespace Seat\Web\Http\Middleware;
+namespace Seat\Web\Http\Composers;
 
-use Closure;
+use Illuminate\View\View;
 
-class UserActive
+class CharacterFilter
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
-     *
-     * @throws \Seat\Services\Exceptions\SettingException
-     */
-    public function handle($request, Closure $next)
+    public function compose(View $view)
     {
+        $rules = config('web.characterfilter');
 
-        if (! auth()->user()->isActive())
-            return redirect()->guest('auth/logout')
-                ->with('error', 'Account is administratively disabled.');
+        // work with raw arrays since the filter code requires an array of objects, and laravel collections don't like to give us that
+        $newrules = [];
+        foreach ($rules as $rule) {
+            // convert route names to urls, but keep arrays with hardcoded options
+            if(is_string($rule['src'])){
+                $rule['src'] = route($rule['src']);
+            }
+            $newrules[] = (object) $rule;
+        }
 
-        return $next($request);
+        $view->with('characterFilterRules', $newrules);
     }
 }

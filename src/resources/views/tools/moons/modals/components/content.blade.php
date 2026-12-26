@@ -1,4 +1,7 @@
-<h4>{{ $moon->moon->name }}</h4>
+<h4 class="d-flex">
+  <span class="mr-auto">{{ $moon->moon->name }}</span>
+  @include('web::tools.moons.buttons.edit',['row'=>$moon])
+</h4>
 <p class="lead">
   {{ trans('web::moons.yield_explanation',['volume'=>number_format(Seat\Eveapi\Models\Industry\CorporationIndustryMiningExtraction::BASE_DRILLING_VOLUME, 2),'yield'=>(setting('reprocessing_yield') ?: 0.80) * 100]) }}
 </p>
@@ -15,6 +18,11 @@
 <dl>
   <dt>{{ trans_choice('web::moons.moon', 1) }}</dt>
   <dd>{{ $moon->moon->name }}</dd>
+
+  @if(strip_tags($moon->safe_notes) !== "")
+    <dt>{{ trans('web::moons.notes') }}</dt>
+    <dd>{!! $moon->safe_notes !!}</dd>
+  @endif
 
   <dt>{{trans_choice('web::moons.region', 1)}}</dt>
   <dd>{{ $moon->moon->region->name }}</dd>
@@ -50,7 +58,7 @@
         <td>{{ number_format($type->pivot->rate * 100, 2) }} %</td>
         <td>{{ number_format($type->pivot->rate * Seat\Eveapi\Models\Industry\CorporationIndustryMiningExtraction::BASE_DRILLING_VOLUME * 720, 2) }} m3</td>
         <td>{{ number_format(($type->pivot->rate * Seat\Eveapi\Models\Industry\CorporationIndustryMiningExtraction::BASE_DRILLING_VOLUME * 720) / $type->volume) }}</td>
-        <td>{{ number_format((($type->pivot->rate * Seat\Eveapi\Models\Industry\CorporationIndustryMiningExtraction::BASE_DRILLING_VOLUME * 720) / $type->volume) * $type->price->adjusted_price, 2) }}</td>
+        <td>{{ number_format((($type->pivot->rate * Seat\Eveapi\Models\Industry\CorporationIndustryMiningExtraction::BASE_DRILLING_VOLUME * 720) / $type->volume) * $type->price->sell_price, 2) }}</td>
       </tr>
     @endforeach
       <tfoot>
@@ -91,7 +99,7 @@
         </td>
         <td>{{ number_format($material->sum('pivot.quantity') * $material->first()->volume, 2) }} m3</td>
         <td>{{ number_format($material->sum('pivot.quantity')) }}</td>
-        <td>{{ number_format($material->sum('pivot.quantity') * $material->first()->price->adjusted_price) }}</td>
+        <td>{{ number_format($material->sum('pivot.quantity') * $material->first()->price->sell_price) }}</td>
       </tr>
     @endforeach
       <tfoot>

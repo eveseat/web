@@ -23,26 +23,22 @@
 namespace Seat\Web\Observers;
 
 use Exception;
-use Illuminate\Database\Eloquent\Model;
 use Seat\Eveapi\Bus\Corporation;
 use Seat\Eveapi\Models\Character\CharacterRole;
 use Seat\Eveapi\Models\RefreshToken;
-use Seat\Web\Models\User;
 
 /**
  * Class CharacterRoleObserver.
  *
  * @package Seat\Web\Observers
  */
-class CharacterRoleObserver extends AbstractSquadObserver
+class CharacterRoleObserver
 {
     /**
      * @param  \Seat\Eveapi\Models\Character\CharacterRole  $role
      */
     public function created(CharacterRole $role)
     {
-        $this->updateUserSquads($role);
-
         // in case the created role is not a Director role, ignore
         if ($role->role != 'Director')
             return;
@@ -60,34 +56,5 @@ class CharacterRoleObserver extends AbstractSquadObserver
         } catch (Exception $e) {
             logger()->error($e->getMessage());
         }
-    }
-
-    /**
-     * @param  \Seat\Eveapi\Models\Character\CharacterRole  $role
-     */
-    public function updated(CharacterRole $role)
-    {
-        $this->updateUserSquads($role);
-    }
-
-    /**
-     * @param  \Seat\Eveapi\Models\Character\CharacterRole  $role
-     */
-    public function deleted(CharacterRole $role)
-    {
-        $this->updateUserSquads($role);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    protected function findRelatedUser(Model $fired_model): ?User
-    {
-        // retrieve user related to the character affiliation
-        return User::with('squads')
-            ->standard()
-            ->whereHas('characters', function ($query) use ($fired_model) {
-                $query->where('character_infos.character_id', $fired_model->character_id);
-            })->first();
     }
 }

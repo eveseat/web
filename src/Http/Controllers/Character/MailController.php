@@ -22,6 +22,7 @@
 
 namespace Seat\Web\Http\Controllers\Character;
 
+use Illuminate\Support\Facades\Gate;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
 use Seat\Eveapi\Models\Mail\MailHeader;
@@ -57,7 +58,20 @@ class MailController extends Controller
     {
         $mail = MailHeader::with('body', 'sender', 'recipients', 'recipients.entity')
             ->where('mail_id', $mail_id)
-            ->first();
+            ->firstOrFail();
+
+        // the mail may come from another character selected in the table
+        $recipient_ids = $mail->recipients->where('recipient_type', 'character')->pluck('recipient_id');
+        $has_access = $recipient_ids->contains($character->character_id) ||
+            CharacterInfo::with('affiliation')->whereIn('character_id', $recipient_ids)->get()->contains(function ($recipient) {
+                return Gate::allows('character.mail', $recipient);
+            });
+
+        // or be addressed to a corporation or alliance, like in the search
+        if (! $has_access)
+            $has_access = (new CharacterMailScope)->apply(MailHeader::where('mail_id', $mail_id))->exists();
+
+        abort_unless($has_access, 404);
 
         return view('web::common.mails.modals.read.content', compact('mail'));
     }
@@ -130,7 +144,7 @@ class MailController extends Controller
      * @param  int  $message_id
      * @return mixed
      */
-    private function getCharacterMailTimeline(int $message_id = null)
+    private function getCharacterMailTimeline(?int $message_id = null)
     {
         // Get the User for permissions and affiliation
         // checks

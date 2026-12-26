@@ -32,6 +32,7 @@ use Seat\Web\Http\Scopes\SquadScope;
 use Seat\Web\Models\Acl\Role;
 use Seat\Web\Models\Filterable;
 use Seat\Web\Models\User;
+use Seat\Web\Traits\PurifiesHtml;
 use stdClass;
 
 /**
@@ -41,7 +42,7 @@ use stdClass;
  */
 class Squad extends Model
 {
-    use Filterable;
+    use Filterable, PurifiesHtml;
 
     /**
      * @var array
@@ -187,6 +188,23 @@ class Squad extends Model
             return '';
 
         return Str::limit(strip_tags($this->description));
+    }
+
+    /**
+     * @param  string|null  $value
+     */
+    public function setDescriptionAttribute(?string $value)
+    {
+        $this->attributes['description'] = self::purifyHtml($value);
+    }
+
+    /**
+     * @return string
+     */
+    public function getSafeDescriptionAttribute(): string
+    {
+        // rows saved before purify on write are still raw
+        return self::purifyHtml($this->description);
     }
 
     /**

@@ -23,7 +23,6 @@
 namespace Seat\Web\Http\Controllers\Corporation;
 
 use Illuminate\Support\Facades\Gate;
-use Seat\Eveapi\Models\Assets\CorporationAsset;
 use Seat\Eveapi\Models\Corporation\CorporationDivision;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
 use Seat\Web\Http\Controllers\Controller;
@@ -39,6 +38,21 @@ use Seat\Web\Http\DataTables\Scopes\CorporationScope;
 class AssetsController extends Controller
 {
     /**
+     * Permission required by each hangar division.
+     *
+     * @var string[]
+     */
+    const DIVISION_PERMISSIONS = [
+        1 => 'corporation.asset_first_division',
+        2 => 'corporation.asset_second_division',
+        3 => 'corporation.asset_third_division',
+        4 => 'corporation.asset_fourth_division',
+        5 => 'corporation.asset_fifth_division',
+        6 => 'corporation.asset_sixth_division',
+        7 => 'corporation.asset_seventh_division',
+    ];
+
+    /**
      * @param  \Seat\Eveapi\Models\Corporation\CorporationInfo  $corporation
      * @param  \Seat\Web\Http\DataTables\Corporation\Intel\Assets\DataTable  $dataTable
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
@@ -46,16 +60,10 @@ class AssetsController extends Controller
     public function getAssets(CorporationInfo $corporation, DataTable $dataTable)
     {
         $division_ids = [];
-        $division_permissions = [
-            'asset_first_division', 'asset_second_division', 'asset_third_division', 'asset_fourth_division',
-            'asset_fifth_division', 'asset_sixth_division', 'asset_seventh_division',
-        ];
 
-        foreach ($division_permissions as $key => $permission) {
-            $ability = sprintf('corporation.%s', $permission);
-
+        foreach (self::DIVISION_PERMISSIONS as $division_id => $ability) {
             if (Gate::allows($ability, $corporation))
-                array_push($division_ids, $key + 1);
+                array_push($division_ids, $division_id);
         }
 
         return $dataTable->addScope(new CorporationScope('corporation.asset', [$corporation->corporation_id]))
@@ -70,7 +78,7 @@ class AssetsController extends Controller
      */
     public function getFitting(CorporationInfo $corporation, int $item_id)
     {
-        $asset = CorporationAsset::find($item_id);
+        $asset = $this->getAsset($corporation, $item_id);
 
         return view('web::common.assets.modals.fitting.content', compact('asset'));
     }
@@ -82,9 +90,30 @@ class AssetsController extends Controller
      */
     public function getContainer(CorporationInfo $corporation, int $item_id)
     {
-        $asset = CorporationAsset::find($item_id);
+        $asset = $this->getAsset($corporation, $item_id);
         $divisions = CorporationDivision::where('corporation_id', $corporation->corporation_id)->where('type', 'hangar')->get();
 
         return view('web::corporation.assets.modals.container.content', compact('asset', 'divisions'));
+    }
+
+    /**
+     * @param  \Seat\Eveapi\Models\Corporation\CorporationInfo  $corporation
+     * @param  int  $item_id
+     * @return \Seat\Eveapi\Models\Assets\CorporationAsset
+     */
+    private function getAsset(CorporationInfo $corporation, int $item_id)
+    {
+        $asset = $parent = $corporation->assets()->findOrFail($item_id);
+
+        // only the outermost container or ship knows its division
+        while ($parent && ! preg_match('/^(AssetSafety|CorpDeliveries|CorpSAG[1-7])$/', $parent->location_flag))
+            $parent = $corporation->assets()->find($parent->location_id);
+
+        abort_if(is_null($parent), 404);
+
+        if (str_starts_with($parent->location_flag, 'CorpSAG'))
+            Gate::authorize(self::DIVISION_PERMISSIONS[(int) substr($parent->location_flag, 7)], $corporation);
+
+        return $asset;
     }
 }

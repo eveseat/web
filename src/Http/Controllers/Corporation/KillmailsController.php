@@ -54,6 +54,10 @@ class KillmailsController extends Controller
      */
     public function show(CorporationInfo $corporation, Killmail $killmail)
     {
+        $query = Killmail::where('killmail_id', $killmail->killmail_id);
+
+        abort_unless((new KillMailCorporationScope([$corporation->corporation_id]))->apply($query)->exists(), 404);
+
         return view('web::common.killmails.modals.show.content', compact('killmail'));
     }
 }

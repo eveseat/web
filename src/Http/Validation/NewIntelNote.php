@@ -51,6 +51,8 @@ class NewIntelNote extends FormRequest
     {
 
         return [
+            'object_type' => 'string',
+            'object_id' => 'integer',
             'title' => 'required',
             'note' => 'required',
         ];

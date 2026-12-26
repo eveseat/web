@@ -24,7 +24,7 @@ $(document).on("click", ".confirmform", function (e) {
     }
     bootbox.confirm(message, function (confirmed) {
         if (confirmed) {
-            currentForm.submit();
+            currentForm.get(0).requestSubmit(); // requestSubmit is not supported by jquery, so access the rwa DOM element
         }
     });
 });
@@ -47,7 +47,7 @@ $(document).on("click", ".confirmdelete", function (e) {
     }
     bootbox.confirm(message, function (confirmed) {
         if (confirmed) {
-            currentForm.submit();
+            currentForm.get(0).requestSubmit(); // requestSubmit is not supported by jquery, so access the rwa DOM element
         }
     });
 });
@@ -94,7 +94,9 @@ $(document).ready(function () {
 $.extend(true, $.fn.dataTable.defaults, {
     responsive: true,
     autoWidth: false,
-    order: [[0, 'desc']]
+    order: [[0, 'desc']],
+    // External javascript variable defined in `app.blade.php`.
+    pageLength: typeof pageLength !== 'undefined' ? pageLength : 10
 });
 
 // put some animation on the caret neat to the user dropdown

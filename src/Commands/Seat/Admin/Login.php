@@ -86,6 +86,13 @@ class Login extends Command
             $admin->save();
         }
 
+        if (! $admin->fresh()->isActive()) {
+
+            $this->comment('Enabling the disabled \'admin\' account');
+            $admin->active = true;
+            $admin->save();
+        }
+
         $this->line('Generating authentication token');
         $token = Str::random(32);
         cache(['admin_login_token' => $token], 60);

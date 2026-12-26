@@ -25,29 +25,30 @@ namespace Seat\Web;
 use Illuminate\Auth\Events\Attempting;
 use Illuminate\Auth\Events\Login as LoginEvent;
 use Illuminate\Auth\Events\Logout as LogoutEvent;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Horizon\Horizon;
-use Seat\Eveapi\Models\Assets\CharacterAsset;
-use Seat\Eveapi\Models\Character\CharacterAffiliation;
 use Seat\Eveapi\Models\Character\CharacterRole;
-use Seat\Eveapi\Models\Character\CharacterSkill;
 use Seat\Eveapi\Models\RefreshToken;
-use Seat\Eveapi\Pivot\Character\CharacterTitle;
 use Seat\Services\AbstractSeatPlugin;
 use Seat\Services\Settings\Profile;
 use Seat\Services\Settings\Seat;
-use Seat\Web\Commands\Seat\Admin\Login as AdminLogin;
+use Seat\Web\Commands\Seat\Admin\Login as AdminLoginCommand;
+use Seat\Web\Commands\Seat\Filters\Update as FilterUpdateCommand;
 use Seat\Web\Database\Seeders\ScheduleSeeder;
 use Seat\Web\Events\Attempt;
+use Seat\Web\Events\AuthedCharacterFilterDataUpdate;
 use Seat\Web\Events\Login;
 use Seat\Web\Events\Logout;
 use Seat\Web\Events\SecLog;
 use Seat\Web\Http\Composers\AllianceLayout;
 use Seat\Web\Http\Composers\AllianceMenu;
+use Seat\Web\Http\Composers\CharacterFilter;
 use Seat\Web\Http\Composers\CharacterLayout;
 use Seat\Web\Http\Composers\CharacterMenu;
 use Seat\Web\Http\Composers\CorporationLayout;
@@ -55,18 +56,18 @@ use Seat\Web\Http\Composers\CorporationMenu;
 use Seat\Web\Http\Composers\Esi;
 use Seat\Web\Http\Composers\Sidebar;
 use Seat\Web\Http\Composers\User;
+use Seat\Web\Http\DataTables\LimitedRequest;
 use Seat\Web\Http\Middleware\Authenticate;
+use Seat\Web\Http\Middleware\EnsureUserIsActive;
 use Seat\Web\Http\Middleware\Locale;
 use Seat\Web\Http\Middleware\RegistrationAllowed;
 use Seat\Web\Http\Middleware\Requirements;
-use Seat\Web\Http\Middleware\UserActive;
+use Seat\Web\Listeners\AuthedCharacterFilterDataUpdatedSquads;
+use Seat\Web\Listeners\AuthedCharacterFilterDataUpdatedTokens;
+use Seat\Web\Listeners\CharacterBatchProcessed;
 use Seat\Web\Models\Squads\SquadMember;
 use Seat\Web\Models\Squads\SquadRole;
-use Seat\Web\Observers\CharacterAffiliationObserver;
-use Seat\Web\Observers\CharacterAssetObserver;
 use Seat\Web\Observers\CharacterRoleObserver;
-use Seat\Web\Observers\CharacterSkillObserver;
-use Seat\Web\Observers\CharacterTitleObserver;
 use Seat\Web\Observers\RefreshTokenObserver;
 use Seat\Web\Observers\SquadMemberObserver;
 use Seat\Web\Observers\SquadRoleObserver;
@@ -114,6 +115,9 @@ class WebServiceProvider extends AbstractSeatPlugin
 
         // Add middleware
         $this->add_middleware($router);
+
+        // Limit the number of rows a table can return at once
+        $this->app->singleton('datatables.request', LimitedRequest::class);
 
         // Add event listeners
         $this->add_events();
@@ -244,6 +248,12 @@ class WebServiceProvider extends AbstractSeatPlugin
             'web::alliance.layouts.view',
         ], AllianceLayout::class);
 
+        // Squad filter rules
+        $this->app['view']->composer([
+            'web::squads.edit',
+            'web::squads.create',
+            'web::configuration.schedule.view',
+        ], CharacterFilter::class);
     }
 
     /**
@@ -277,9 +287,9 @@ class WebServiceProvider extends AbstractSeatPlugin
         // allowing new user registration to occur.
         $router->aliasMiddleware('registration.status', RegistrationAllowed::class);
 
-        // UserActive Middleware checks if the user is active
-        // and redirects them to the login page if not.
-        $router->aliasMiddleware('user.active', UserActive::class);
+        // Log out disabled accounts on every page, including the ones from other packages.
+        // Log viewer makes the kernel reset the router groups, so this has to be set on the kernel.
+        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', EnsureUserIsActive::class);
     }
 
     /**
@@ -290,22 +300,21 @@ class WebServiceProvider extends AbstractSeatPlugin
     {
 
         // Internal Authentication Events
-        $this->app->events->listen(LoginEvent::class, Login::class);
-        $this->app->events->listen(LogoutEvent::class, Logout::class);
-        $this->app->events->listen(Attempting::class, Attempt::class);
+        Event::listen(LoginEvent::class, Login::class);
+        Event::listen(LogoutEvent::class, Logout::class);
+        Event::listen(Attempting::class, Attempt::class);
 
         // Custom Events
-        $this->app->events->listen('security.log', SecLog::class);
+        Event::listen('security.log', SecLog::class);
+        Event::listen(\Seat\Eveapi\Events\CharacterBatchProcessed::class, CharacterBatchProcessed::class);
+        Event::listen(AuthedCharacterFilterDataUpdate::class, AuthedCharacterFilterDataUpdatedSquads::class);
+        Event::listen(AuthedCharacterFilterDataUpdate::class, AuthedCharacterFilterDataUpdatedTokens::class);
 
         // Characters / Corporations first auth - Jobs Events
         CharacterRole::observe(CharacterRoleObserver::class);
         RefreshToken::observe(RefreshTokenObserver::class);
 
         // Squads Events
-        CharacterAffiliation::observe(CharacterAffiliationObserver::class);
-        CharacterAsset::observe(CharacterAssetObserver::class);
-        CharacterSkill::observe(CharacterSkillObserver::class);
-        CharacterTitle::observe(CharacterTitleObserver::class);
         SquadMember::observe(SquadMemberObserver::class);
         SquadRole::observe(SquadRoleObserver::class);
     }
@@ -318,6 +327,7 @@ class WebServiceProvider extends AbstractSeatPlugin
 
         Validator::extend('cron', 'Seat\Web\Http\Validation\Custom\Cron@validate');
         Validator::extend('artisan', 'Seat\Web\Http\Validation\Custom\ArtisanCommand@validate');
+        Validator::extend('public_url', 'Seat\Web\Http\Validation\Custom\PublicUrl@validate', 'The :attribute must be a public http(s) URL.');
     }
 
     /**
@@ -351,6 +361,8 @@ class WebServiceProvider extends AbstractSeatPlugin
             __DIR__ . '/Config/web.locale.php', 'web.locale');
         $this->mergeConfigFrom(
             __DIR__ . '/Config/web.skins.php', 'web.skins');
+        $this->mergeConfigFrom(
+            __DIR__ . '/Config/web.characterfilter.php', 'web.characterfilter');
 
         // Menu Configurations
         $this->mergeConfigFrom(
@@ -412,7 +424,8 @@ class WebServiceProvider extends AbstractSeatPlugin
     private function addCommands()
     {
         $this->commands([
-            AdminLogin::class,
+            AdminLoginCommand::class,
+            FilterUpdateCommand::class,
         ]);
     }
 
@@ -455,7 +468,8 @@ class WebServiceProvider extends AbstractSeatPlugin
         Gate::define('squads.show_members', 'Seat\Web\Acl\Policies\SquadPolicy@show_members');
 
         // Logs
-        Gate::define('viewLogViewer', 'Seat\Web\Acl\Policies\GlobalPolicy@superuser');
+        // The log viewer API is not in the web group, so it has to refuse disabled accounts here.
+        Gate::define('viewLogViewer', fn (\Seat\Web\Models\User $user) => $user->isActive() && $user->isAdmin());
         Gate::define('downloadLogFile', 'Seat\Web\Acl\Policies\GlobalPolicy@superuser');
         Gate::define('downloadLogFolder', 'Seat\Web\Acl\Policies\GlobalPolicy@superuser');
         Gate::define('deleteLogFile', 'Seat\Web\Acl\Policies\GlobalPolicy@superuser');
@@ -526,8 +540,6 @@ class WebServiceProvider extends AbstractSeatPlugin
                     'esi-alliances.read_contacts.v1',
                     'esi-assets.read_assets.v1',
                     'esi-assets.read_corporation_assets.v1',
-                    'esi-bookmarks.read_character_bookmarks.v1',
-                    'esi-bookmarks.read_corporation_bookmarks.v1',
                     'esi-calendar.read_calendar_events.v1',
                     'esi-characters.read_agents_research.v1',
                     'esi-characters.read_blueprints.v1',
@@ -539,10 +551,8 @@ class WebServiceProvider extends AbstractSeatPlugin
                     'esi-characters.read_loyalty.v1',
                     'esi-characters.read_medals.v1',
                     'esi-characters.read_notifications.v1',
-                    'esi-characters.read_opportunities.v1',
                     'esi-characters.read_standings.v1',
                     'esi-characters.read_titles.v1',
-                    'esi-characterstats.read.v1',
                     'esi-clones.read_clones.v1',
                     'esi-clones.read_implants.v1',
                     'esi-contracts.read_character_contracts.v1',
@@ -584,6 +594,7 @@ class WebServiceProvider extends AbstractSeatPlugin
                     'esi-universe.read_structures.v1',
                     'esi-wallet.read_character_wallet.v1',
                     'esi-wallet.read_corporation_wallets.v1',
+                    'esi-corporations.read_projects.v1',
                 ],
             ],
         ]);
@@ -597,6 +608,7 @@ class WebServiceProvider extends AbstractSeatPlugin
         Profile::define('skin', 'default');
         Profile::define('language', 'en');
         Profile::define('mail_threads', 'yes');
+        Profile::define('page_limit', 10);
 
         // Numbers
         Profile::define('thousand_separator', ' ');

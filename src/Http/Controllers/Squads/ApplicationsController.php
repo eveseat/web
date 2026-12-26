@@ -52,7 +52,7 @@ class ApplicationsController extends Controller
      */
     public function show(Squad $squad, int $id)
     {
-        $application = SquadApplication::with('user')->find($id);
+        $application = $squad->applications()->with('user')->findOrFail($id);
 
         return view('web::squads.modals.applications.read.content', compact('application'));
     }
@@ -64,6 +64,10 @@ class ApplicationsController extends Controller
      */
     public function store(Request $request, Squad $squad)
     {
+        if(! $squad->isUserEligible(auth()->user())) {
+            return redirect()->back()->with('error', 'You are not eligible for this squad!');
+        }
+
         // in case the squad is manual and does not contain any moderator
         // applications are self-approved.
         if ($squad->type == 'manual' && $squad->moderators->isEmpty()) {
@@ -106,7 +110,11 @@ class ApplicationsController extends Controller
      */
     public function approve(Squad $squad, int $id)
     {
-        $application = SquadApplication::with('squad', 'user')->find($id);
+        $application = $squad->applications()->with('squad', 'user')->findOrFail($id);
+
+        if(! $squad->isUserEligible($application->user)) {
+            return redirect()->back()->with('error', 'The applicant is not eligible for this squad!');
+        }
 
         $squad->members()->save($application->user);
 
@@ -127,7 +135,7 @@ class ApplicationsController extends Controller
      */
     public function reject(Squad $squad, int $id)
     {
-        $application = SquadApplication::find($id);
+        $application = $squad->applications()->findOrFail($id);
 
         $message = sprintf('Reject application from %s into squad %s.',
             $application->user->name, $application->squad->name);

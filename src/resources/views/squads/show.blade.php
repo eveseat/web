@@ -18,7 +18,7 @@
                   Edit
                 </a>
                 @can('squads.create')
-                  <button type="submit" class="btn btn-sm btn-danger" form="delete-squad">
+                  <button type="submit" class="btn btn-sm btn-danger confirmdelete" form="delete-squad">
                     <i class="fas fa-trash-alt"></i>
                     Delete
                   </button>
@@ -32,7 +32,7 @@
           <div class="media mb-3">
             <img src="{{ $squad->logo }}" width="128" height="128" class="align-self-center mr-3" />
             <div class="media-body">
-              <p>{!! $squad->description !!}</p>
+              <p>{!! $squad->safe_description !!}</p>
             </div>
           </div>
 
@@ -399,7 +399,7 @@
             dom: 'Bfrtip',
             processing: true,
             serverSide: true,
-            order: [[0, 'desc']],
+            order: [[0, 'asc']],
             ajax: {
                 url: '{{ route('seatcore::squads.members.index', $squad) }}',
                 type: 'POST',
@@ -424,7 +424,7 @@
             dom: 'Bfrtip',
             processing: true,
             serverSide: true,
-            order: [[0, 'desc']],
+            order: [[0, 'asc']],
             ajax: {
                 url: '{{ route('seatcore::squads.applications.index', $squad) }}',
                 type: 'POST',
@@ -449,7 +449,7 @@
             dom: 'Bfrtip',
             processing: true,
             serverSide: true,
-            order: [[0, 'desc']],
+            order: [[0, 'asc']],
             ajax: {
                 url: '{{ route('seatcore::squads.roles.show', $squad) }}',
                 type: 'POST',

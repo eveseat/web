@@ -186,6 +186,9 @@ class CorporationPolicyTest extends TestCase
      */
     public function testCorporationPermissionsAsDelegatedCharacter()
     {
+        // make sure this doesn't generate observer events that trigger the squads logic
+        CharacterAffiliation::unsetEventDispatcher();
+
         $permissions = array_keys(require __DIR__ . '/../../src/Config/Permissions/corporation.php');
 
         $user = User::factory()->create();
@@ -284,7 +287,7 @@ class CorporationPolicyTest extends TestCase
         $denied_corporation = $corporations->first();
         $granted_corporation = $corporations->last();
 
-        $granted_corporation->alliance_id = 99000000;
+        $granted_corporation->alliance_id = 99101010;
         $granted_corporation->save();
 
         // seed role with all corporation permissions
@@ -301,7 +304,7 @@ class CorporationPolicyTest extends TestCase
                 'filters' => json_encode([
                     'alliance' => [
                         [
-                            'id'   => 99000000,
+                            'id'   => 99101010,
                             'text' => 'Testing Alliance',
                         ],
                     ],

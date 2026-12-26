@@ -75,7 +75,7 @@ class UserController extends Controller
         $current_user = $character->user;
         $target_user = User::find($request->input('user'));
 
-        $token = $character->refresh_token;
+        $token = $character->refresh_token()->withTrashed()->first();
 
         // erase existing link between the character and current user
         $token->user_id = $target_user->id;
@@ -153,21 +153,17 @@ class UserController extends Controller
     {
         $user = User::findOrFail($user_id);
 
-        if ($user->active == true){
-            $user->active = false;
-            event('security.log', [
-                'deactivated account for user ' . $user->name,
-                'userstatus',
-            ]);
-        } else {
-            $user->active = true;
-            event('security.log', [
-                'reactivated account for user ' . $user->name,
-                'userstatus',
-            ]);
-        }
+        if (auth()->user()->id == $user->id)
+            return redirect()->back()
+                ->with('warning', trans('web::seat.self_disable_warning'));
 
+        $user->active = ! $user->active;
         $user->save();
+
+        event('security.log', [
+            sprintf('Account %s has been %s', $user->name, $user->active ? 'enabled' : 'disabled'),
+            'authentication',
+        ]);
 
         return redirect()->back()
             ->with('success', trans('web::seat.account_status_change'));

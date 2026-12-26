@@ -30,7 +30,8 @@ Route::get('/{corporation}')
 
 Route::delete('/{corporation}')
     ->name('seatcore::corporation.destroy')
-    ->uses('CorporationsController@destroy');
+    ->uses('CorporationsController@destroy')
+    ->middleware('can:global.superuser');
 
 Route::get('/{corporation}/assets')
     ->name('seatcore::corporation.view.assets')
@@ -214,3 +215,13 @@ Route::get('/{corporation}/transactions')
 Route::post('/{corporation}/transactions/export')
     ->uses('WalletController@transactions')
     ->middleware('can:corporation.transaction,corporation');
+
+Route::get('/{corporation}/projects')
+    ->name('seatcore::corporation.view.projects')
+    ->uses('ProjectController@getProjects')
+    ->middleware('can:corporation.projects,corporation');
+
+Route::get('/{corporation}/project/{project_id}')
+    ->name('seatcore::corporation.view.projects.details')
+    ->uses('ProjectController@getProject')
+    ->middleware('can:corporation.projects,corporation');

@@ -22,4 +22,5 @@
 
 return [
     'queue_status_update_time' => 10 * 1000, // milliseconds = seconds x 1,000
+    'datatables_max_length' => 1000, // most rows a single table request can return, exports excluded
 ];

@@ -12,6 +12,9 @@
     <testsuite name="Squads Test Suite">
       <directory suffix="Test.php">./tests/Squads/</directory>
     </testsuite>
+    <testsuite name="Http Test Suite">
+      <directory suffix="Test.php">./tests/Http/</directory>
+    </testsuite>
   </testsuites>
   <source>
     <include>
