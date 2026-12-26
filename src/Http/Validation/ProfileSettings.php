@@ -23,6 +23,7 @@
 namespace Seat\Web\Http\Validation;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Seat\Services\Settings\Profile;
 
 class ProfileSettings extends FormRequest
@@ -64,10 +65,22 @@ class ProfileSettings extends FormRequest
             'language' => 'required|in:' . $allowed_languages,
             'sidebar' => 'required|in:' . $allowed_sidebar,
             'mail_threads' => 'required|in:' . $mail_threads,
+            'page_limit' => ['required', 'integer', Rule::in(self::pageLimits())],
             'thousand_seperator' => 'nullable|in:" ",",","."|size:1',
             'decimal_seperator' => 'required|in:",","."|size:1',
             'reprocessing_yield' => 'required|numeric|min:0|max:1',
             'email_notifications' => 'required|in:yes,no',
         ];
+    }
+
+    /**
+     * The page sizes a user can pick. Services also lists -1 (all rows), which is not offered
+     * because it would load and render entire tables.
+     *
+     * @return int[]
+     */
+    public static function pageLimits(): array
+    {
+        return array_values(array_filter(Profile::$options['page_limit'], fn (int $limit) => $limit > 0));
     }
 }

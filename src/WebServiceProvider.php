@@ -55,6 +55,7 @@ use Seat\Web\Http\Composers\CorporationMenu;
 use Seat\Web\Http\Composers\Esi;
 use Seat\Web\Http\Composers\Sidebar;
 use Seat\Web\Http\Composers\User;
+use Seat\Web\Http\DataTables\LimitedRequest;
 use Seat\Web\Http\Middleware\Authenticate;
 use Seat\Web\Http\Middleware\Locale;
 use Seat\Web\Http\Middleware\RegistrationAllowed;
@@ -112,6 +113,9 @@ class WebServiceProvider extends AbstractSeatPlugin
 
         // Add middleware
         $this->add_middleware($router);
+
+        // Limit the number of rows a table can return at once
+        $this->app->singleton('datatables.request', LimitedRequest::class);
 
         // Add event listeners
         $this->add_events();
@@ -597,6 +601,7 @@ class WebServiceProvider extends AbstractSeatPlugin
         Profile::define('skin', 'default');
         Profile::define('language', 'en');
         Profile::define('mail_threads', 'yes');
+        Profile::define('page_limit', 10);
 
         // Numbers
         Profile::define('thousand_separator', ' ');

@@ -734,6 +734,7 @@ return [
     'user_sharelink_generate' => 'Generate Link',
     'unknown_scopes_profile' => 'Unknown (Profile not found)',
     'scopes_profile' => 'Scopes Profile',
+    'page_limit' => 'Page Limit',
 
     // Queue
     'queue_manage' => 'Queue Management',
