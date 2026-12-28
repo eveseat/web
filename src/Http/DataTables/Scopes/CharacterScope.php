@@ -129,7 +129,7 @@ class CharacterScope implements DataTableScope
         $associated_ceo_corporations = CorporationInfo::whereIn('ceo_id', $owned_range)->get();
         $ceo_range = [];
         foreach ($associated_ceo_corporations as $corporation) {
-            $ceo_range += $corporation->characters->pluck('character_id')->values()->toArray();
+            $ceo_range = array_merge($ceo_range, $corporation->characters->pluck('character_id')->values()->toArray());
         }
 
         $associated_corporations = auth()->user()->characters->load('affiliation')->pluck('affiliation.corporation_id')->values()->toArray();
@@ -139,7 +139,7 @@ class CharacterScope implements DataTableScope
         $director_corporations = CorporationInfo::with('characters')->whereIn('corporation_id', $director_roles_corporations)->get();
         $director_range = [];
         foreach ($director_corporations as $corporation) {
-            $director_range += $corporation->characters->pluck('character_id')->values()->toArray();
+            $director_range = array_merge($director_range, $corporation->characters->pluck('character_id')->values()->toArray());
         }
 
         // merge all collected characters IDs in a single array and apply filter
