@@ -89,6 +89,12 @@ class Squad extends Model
 
             $model->recomputeSquadMemberships();
         });
+
+        self::deleting(function (Squad $model) {
+
+            // the database drops the squad roles without any event, so members would keep them
+            $model->roles()->detach($model->roles);
+        });
     }
 
     /**
