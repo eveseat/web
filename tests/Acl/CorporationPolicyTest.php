@@ -351,4 +351,61 @@ class CorporationPolicyTest extends TestCase
             $this->assertTrue($user->can($permission, $corporation));
         }
     }
+
+    /**
+     * Test that in-game roles only point to permissions which exist.
+     */
+    public function testInGameRolesMapToExistingPermissions()
+    {
+        $permissions = array_map(
+            fn ($name) => 'corporation.' . $name,
+            array_keys(require __DIR__ . '/../../src/Config/Permissions/corporation.php')
+        );
+
+        foreach (EsiRolesMap::DEFAULT_VALUES as $mapped)
+            foreach ($mapped as $permission)
+                $this->assertContains($permission, $permissions);
+    }
+
+    /**
+     * Test the pages opened by the project manager, contract manager and second container division roles.
+     */
+    public function testInGameRolesOpenMatchingPages()
+    {
+        Event::fake();
+
+        $corporation = CorporationInfo::factory()->create();
+
+        $roles = [
+            'Project_Manager'  => 'corporation.projects',
+            'Contract_Manager' => 'corporation.contract',
+            'Container_Take_2' => 'corporation.asset_second_division',
+        ];
+
+        foreach ($roles as $role => $permission) {
+            $user = User::factory()->create();
+            $character = CharacterInfo::factory()->create();
+
+            CharacterAffiliation::create([
+                'character_id'   => $character->character_id,
+                'corporation_id' => $corporation->corporation_id,
+            ]);
+
+            RefreshToken::factory()->create([
+                'character_id' => $character->character_id,
+                'user_id'      => $user->id,
+            ]);
+
+            CharacterRole::create([
+                'character_id' => $character->character_id,
+                'role'         => $role,
+                'scope'        => 'roles',
+            ]);
+
+            Redis::flushdb();
+
+            $this->assertTrue($user->can($permission, $corporation));
+            $this->assertFalse($user->can('corporation.asset_first_division', $corporation));
+        }
+    }
 }
