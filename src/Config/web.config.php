@@ -23,4 +23,7 @@
 return [
     'queue_status_update_time' => 10 * 1000, // milliseconds = seconds x 1,000
     'datatables_max_length' => 1000, // most rows a single table request can return, exports excluded
+
+    // whether CEOs and directors can see the characters of their corporation without a SeAT role
+    'ceo_director_character_access' => filter_var(env('CEO_DIRECTOR_CHARACTER_ACCESS', true), FILTER_VALIDATE_BOOLEAN),
 ];
