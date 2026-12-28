@@ -182,6 +182,7 @@ return [
     'add_api_key' => 'Add a EVE API Key',
     'list_keys' => 'List EVE API Keys',
     'all_char' => 'All Characters',
+    'my_characters' => 'My Characters',
     'mail_timeline' => 'Mail Timeline',
     'all_corp' => 'All Corporations',
     'all_alliance' => 'All Alliances',
