@@ -63,7 +63,8 @@ class CorporationPolicy extends AbstractEntityPolicy
                 return true;
 
             // in case the user is owning a role in-game mapped to this ability
-            if ($this->hasDelegatedPermission($user, $corporation, $this->ability))
+            if (config('web.config.ingame_role_corporation_access', true)
+                && $this->hasDelegatedPermission($user, $corporation, $this->ability))
                 return true;
 
             // retrieve defined authorization for the requested user
