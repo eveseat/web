@@ -45,7 +45,7 @@ class Squad extends FormRequest
                     Rule::unique('squads', 'name'),
                 'max:255',
             ],
-            'type' => 'required|in:manual,auto,hidden',
+            'type' => 'required|in:manual,auto,hidden,hidden-auto',
             'description' => 'required|string',
             'logo' => 'mimes:jpeg,jpg,png|max:2000',
             'filters' => 'json',
