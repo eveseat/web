@@ -32,6 +32,8 @@ use Seat\Eveapi\Models\Character\CharacterRole;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
 use Seat\Eveapi\Models\RefreshToken;
 use Seat\Web\Acl\EsiRolesMap;
+use Seat\Web\Http\DataTables\Scopes\CorporationScope;
+use Seat\Web\Http\Validation\StandingsExistingElementAdd;
 use Seat\Web\Models\Acl\Permission;
 use Seat\Web\Models\Acl\Role;
 use Seat\Web\Models\User;
@@ -148,6 +150,13 @@ class CorporationPolicyTest extends TestCase
 
             $scope_permission = sprintf('corporation.%s', $permission);
             $this->assertTrue($user->can($scope_permission, $corporation));
+
+            Redis::flushdb();
+            config(['web.config.ceo_director_corporation_access' => false]);
+
+            $this->assertFalse($user->can($scope_permission, $corporation));
+
+            config(['web.config.ceo_director_corporation_access' => true]);
         }
     }
 
@@ -349,6 +358,111 @@ class CorporationPolicyTest extends TestCase
             Redis::flushdb();
 
             $this->assertTrue($user->can($permission, $corporation));
+
+            Redis::flushdb();
+            config(['web.config.ceo_director_corporation_access' => false]);
+
+            $this->assertFalse($user->can($permission, $corporation));
+
+            config(['web.config.ceo_director_corporation_access' => true]);
+        }
+    }
+
+    /**
+     * Test in-game roles when CEOs and directors have no access of their own.
+     */
+    public function testInGameRolesWithoutCeoAndDirectorAccess()
+    {
+        Event::fake();
+        config(['web.config.ceo_director_corporation_access' => false]);
+
+        $corporation = CorporationInfo::factory()->create();
+
+        foreach ([['Accountant'], ['Accountant', 'Director']] as $roles) {
+            $user = User::factory()->create();
+            $character = CharacterInfo::factory()->create();
+
+            CharacterAffiliation::create([
+                'character_id'   => $character->character_id,
+                'corporation_id' => $corporation->corporation_id,
+            ]);
+
+            RefreshToken::factory()->create([
+                'character_id' => $character->character_id,
+                'user_id'      => $user->id,
+            ]);
+
+            foreach ($roles as $role)
+                CharacterRole::create([
+                    'character_id' => $character->character_id,
+                    'role'         => $role,
+                    'scope'        => 'roles',
+                ]);
+
+            Redis::flushdb();
+
+            $this->assertSame(! in_array('Director', $roles), $user->can('corporation.journal', $corporation));
+        }
+    }
+
+    /**
+     * Test the corporation list of a CEO.
+     */
+    public function testCorporationListAsCeo()
+    {
+        Event::fake();
+
+        $user = User::factory()->create();
+        $ceo = CharacterInfo::factory()->create();
+        CorporationInfo::factory()->create(['ceo_id' => $ceo->character_id]);
+
+        RefreshToken::factory()->create([
+            'character_id' => $ceo->character_id,
+            'user_id'      => $user->id,
+        ]);
+
+        $this->actingAs($user);
+
+        foreach ([true, false] as $enabled) {
+            config(['web.config.ceo_director_corporation_access' => $enabled]);
+
+            $this->assertSame((int) $enabled, (new CorporationScope)->apply(CorporationInfo::query())->count());
+        }
+    }
+
+    /**
+     * Test the corporations a user can add to a standings profile, as CEO and from a role for another CEO.
+     */
+    public function testStandingsCorporationsAsCeo()
+    {
+        Event::fake();
+
+        $user = User::factory()->create();
+        $ceo = CharacterInfo::factory()->create();
+        $other_ceo = CharacterInfo::factory()->create();
+        $corporation = CorporationInfo::factory()->create(['ceo_id' => $ceo->character_id]);
+        $other_corporation = CorporationInfo::factory()->create(['ceo_id' => $other_ceo->character_id]);
+
+        RefreshToken::factory()->create([
+            'character_id' => $ceo->character_id,
+            'user_id'      => $user->id,
+        ]);
+
+        $role = Role::factory()->create();
+        $role->users()->save($user);
+        $role->permissions()->attach(Permission::create(['title' => 'corporation.summary'])->id, [
+            'filters' => json_encode(['character' => [['id' => $other_ceo->character_id, 'text' => $other_ceo->name]]]),
+        ]);
+
+        $this->actingAs($user);
+
+        foreach ([true, false] as $enabled) {
+            config(['web.config.ceo_director_corporation_access' => $enabled]);
+
+            $allowed = explode(',', str_replace('nullable|in:', '', (new StandingsExistingElementAdd)->rules()['corporation']));
+
+            $this->assertSame($enabled, in_array($corporation->corporation_id, $allowed));
+            $this->assertContains((string) $other_corporation->corporation_id, $allowed);
         }
     }
 
