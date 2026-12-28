@@ -378,7 +378,7 @@
       if (data != null) {
         live_sde = data.version;
       }
-      $('#live-sde-version img').attr('src', 'https://img.shields.io/badge/version-' + live_sde.replace(/-/g, '--') + '-blue.svg?style=flat-square');
+      $('#live-sde-version img').attr('src', 'https://img.shields.io/badge/version-' + live_sde.replace(/-/g, '--').replace(/_/g, '__') + '-blue.svg?style=flat-square');
       if (live_sde != "error") {
         var liveSdeStatus = $('#live-sde-status');
         var liveSdeOutdated = (live_sde != liveSdeStatus.attr('data-version'));

@@ -152,7 +152,8 @@ class SeatController extends Controller
 
                 $json_array = json_decode($response->getBody());
 
-                return $json_array->version;
+                // eveapi installs the pinned fuzzwork build
+                return $json_array->sde_version ?? $json_array->version;
 
             } catch (RequestException $e) {
 
