@@ -22,6 +22,7 @@
 
 namespace Seat\Web\Observers;
 
+use Seat\Web\Http\Scopes\SquadScope;
 use Seat\Web\Models\Squads\Squad;
 use Seat\Web\Models\Squads\SquadRole;
 
@@ -51,11 +52,15 @@ class SquadRoleObserver
      */
     public function deleted(SquadRole $squad_role)
     {
-        // retrieve squad members from pivot
-        $squad = Squad::with('members')->find($squad_role->squad_id);
+        // retrieve squad from pivot
+        $squad = Squad::find($squad_role->squad_id);
 
-        // remove role from each squad member
-        $squad->members->each(function ($member) use ($squad_role) {
+        // remove role from each squad member, unless another of his squads still grants it
+        $squad->members()->whereDoesntHave('squads', function ($query) use ($squad_role) {
+            $query->withoutGlobalScope(SquadScope::class)->whereHas('roles', function ($sub_query) use ($squad_role) {
+                $sub_query->where('id', $squad_role->role_id);
+            });
+        })->get()->each(function ($member) use ($squad_role) {
             $member->roles()->detach($squad_role->role_id);
         });
     }
