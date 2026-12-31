@@ -123,6 +123,28 @@ class HiddenSquadTest extends TestCase
     }
 
     /**
+     * Deleting a squad takes its roles from the members, unless another squad still grants them.
+     */
+    public function testDeletedSquadTakesItsRoles()
+    {
+        $member = User::factory()->create(['id' => 10]);
+        $shared_role = Role::factory()->create(['id' => 1]);
+        $other_role = Role::factory()->create(['id' => 2]);
+
+        $manual = $this->createSquad('manual', [$shared_role, $other_role]);
+        $manual->members()->save($member);
+
+        $hidden = $this->createSquad('hidden', [$shared_role]);
+        $hidden->members()->save($member);
+
+        $manual->delete();
+        $this->assertEquals([$shared_role->id], $member->roles()->pluck('id')->all());
+
+        $hidden->delete();
+        $this->assertFalse($member->roles()->exists());
+    }
+
+    /**
      * @param  string  $type
      * @param  array  $roles
      * @return \Seat\Web\Models\Squads\Squad
