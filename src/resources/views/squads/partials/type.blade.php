@@ -8,6 +8,9 @@
   @case('hidden')
     <span class="badge bg-gray-dark">{{ ucfirst($row->type) }}</span>
     @break
+  @case('hidden-auto')
+    <span class="badge bg-secondary">Hidden Auto</span>
+    @break
   @default
     {{ ucfirst($row->type) }}
 @endswitch

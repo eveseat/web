@@ -47,6 +47,11 @@
                       @else
                         <option value="hidden">Hidden</option>
                       @endif
+                      @if($squad->type == 'hidden-auto')
+                        <option value="hidden-auto" selected="selected">Hidden Auto</option>
+                      @else
+                        <option value="hidden-auto">Hidden Auto</option>
+                      @endif
                     </select>
                   </div>
                 </div>

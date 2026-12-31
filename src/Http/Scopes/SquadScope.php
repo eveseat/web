@@ -50,13 +50,16 @@ class SquadScope implements Scope
         // otherwise, we only show user the list of squads :
         //  - which are either of type manual or auto
         //  - from which he is a moderator
-        //  - from which he is a member
+        //  - from which he is a member, except for hidden auto squads
         return $builder->whereIn('type', ['manual', 'auto'])
             ->orWhereHas('moderators', function (Builder $sub_query) {
                 $sub_query->where('id', auth()->user()->id);
             })
-            ->orWhereHas('members', function (Builder $sub_query) {
-                $sub_query->where('id', auth()->user()->id);
+            ->orWhere(function (Builder $query) {
+                $query->where('type', '<>', 'hidden-auto')
+                    ->whereHas('members', function (Builder $sub_query) {
+                        $sub_query->where('id', auth()->user()->id);
+                    });
             });
     }
 }

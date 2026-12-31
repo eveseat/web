@@ -29,6 +29,11 @@
             <i class="fas fa-check-circle"></i>
             Hidden
           </button>
+          @if($show_hidden_auto)
+            <button data-filter-field="type" data-filter-value="hidden-auto" type="button" class="btn btn-secondary deck-filters">
+              Hidden Auto
+            </button>
+          @endif
           <button data-filter-field="candidates" data-filter-value="{{ auth()->user()->id }}" type="button" class="btn btn-primary deck-filters">
             Candidate
           </button>
@@ -108,7 +113,7 @@
                                                 </div>
                                             </div>
                                             <div class="card-footer">
-                                                <span class="badge ${data.type === 'hidden' ? 'badge-dark' : data.type === 'auto' ? 'badge-info' : 'badge-success' }">${data.type.substr(0, 1).toUpperCase() + data.type.substr(1).toLowerCase()}</span>
+                                                <span class="badge ${data.type === 'hidden' ? 'badge-dark' : data.type === 'hidden-auto' ? 'badge-secondary' : data.type === 'auto' ? 'badge-info' : 'badge-success' }">${data.type === 'hidden-auto' ? 'Hidden Auto' : data.type.substr(0, 1).toUpperCase() + data.type.substr(1).toLowerCase()}</span>
                                             </div>
                                         </div>
                                     </div>`;

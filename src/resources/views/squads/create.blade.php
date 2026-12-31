@@ -34,6 +34,7 @@
                       <option value="manual">Manual</option>
                       <option value="auto" selected="selected">Auto</option>
                       <option value="hidden">Hidden</option>
+                      <option value="hidden-auto">Hidden Auto</option>
                     </select>
                   </div>
                 </div>

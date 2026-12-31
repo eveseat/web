@@ -24,6 +24,11 @@ namespace Seat\Tests\Web\Squads;
 
 use Lunaweb\RedisMock\Providers\RedisMockServiceProvider;
 use Orchestra\Testbench\TestCase;
+use Seat\Eveapi\Models\Character\CharacterAffiliation;
+use Seat\Eveapi\Models\Character\CharacterInfo;
+use Seat\Eveapi\Models\RefreshToken;
+use Seat\Web\Events\AuthedCharacterFilterDataUpdate;
+use Seat\Web\Listeners\AuthedCharacterFilterDataUpdatedSquads;
 use Seat\Web\Models\Acl\Role;
 use Seat\Web\Models\Squads\Squad;
 use Seat\Web\Models\User;
@@ -145,17 +150,129 @@ class HiddenSquadTest extends TestCase
     }
 
     /**
+     * A hidden auto squad hands out its roles, but only admins and its moderators can see it.
+     */
+    public function testHiddenAutoSquadVisibility()
+    {
+        $member = User::factory()->create(['id' => 10]);
+        $moderator = User::factory()->create(['id' => 11]);
+        $role = Role::factory()->create(['id' => 1]);
+
+        $squad = $this->createSquad('hidden-auto', [$role]);
+        $squad->moderators()->save($moderator);
+        $squad->members()->save($member);
+
+        $this->assertTrue($member->roles()->exists());
+
+        $this->actingAs($member);
+        $this->assertNull(Squad::find($squad->id));
+
+        $this->actingAs($moderator);
+        $this->assertNotNull(Squad::find($squad->id));
+
+        $this->actingAs(User::factory()->create(['id' => 12, 'admin' => true]));
+        $this->assertNotNull(Squad::find($squad->id));
+    }
+
+    /**
+     * Members of a hidden squad keep seeing it.
+     */
+    public function testHiddenSquadStaysVisibleToMembers()
+    {
+        $member = User::factory()->create(['id' => 10]);
+
+        $squad = $this->createSquad('hidden');
+        $squad->members()->save($member);
+
+        $this->actingAs($member);
+        $this->assertNotNull(Squad::find($squad->id));
+    }
+
+    /**
+     * Turning a squad into a hidden auto squad adds everyone who is eligible.
+     */
+    public function testSquadTurnedIntoHiddenAuto()
+    {
+        $user = User::factory()->create(['id' => 10]);
+        $role = Role::factory()->create(['id' => 1]);
+        $this->createToken($user, 98000001);
+
+        $squad = $this->createSquad('manual', [$role]);
+        $this->assertFalse($user->roles()->exists());
+
+        $squad->update(['type' => 'hidden-auto']);
+        $this->assertTrue($user->roles()->exists());
+    }
+
+    /**
+     * Changes a user makes on the website must reach the squads he can't see.
+     */
+    public function testHiddenAutoSquadFollowsLoggedInUser()
+    {
+        $user = User::factory()->create(['id' => 10]);
+        $role = Role::factory()->create(['id' => 1]);
+        $token = $this->createToken($user, 98000001);
+
+        $this->createSquad('hidden-auto', [$role], [
+            'and' => [
+                [
+                    'name' => 'corporation',
+                    'path' => 'affiliation',
+                    'field' => 'corporation_id',
+                    'operator' => '=',
+                    'criteria' => 98000001,
+                    'text' => 'Random Corporation',
+                ],
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        AuthedCharacterFilterDataUpdatedSquads::handle(new AuthedCharacterFilterDataUpdate($token));
+        $this->assertTrue($user->roles()->exists());
+
+        CharacterAffiliation::query()->update(['corporation_id' => 98000002]);
+
+        AuthedCharacterFilterDataUpdatedSquads::handle(new AuthedCharacterFilterDataUpdate($token));
+        $this->assertFalse($user->roles()->exists());
+    }
+
+    /**
+     * @param  \Seat\Web\Models\User  $user
+     * @param  int  $corporation_id
+     * @return \Seat\Eveapi\Models\RefreshToken
+     */
+    private function createToken(User $user, int $corporation_id): RefreshToken
+    {
+        // tokens keep the user model of the first test that ran
+        (fn () => self::$user_instance = new User)->bindTo(null, RefreshToken::class)();
+
+        $character = CharacterInfo::factory()->create();
+
+        CharacterAffiliation::withoutEvents(fn () => CharacterAffiliation::create([
+            'character_id' => $character->character_id,
+            'corporation_id' => $corporation_id,
+        ]));
+
+        return RefreshToken::withoutEvents(fn () => RefreshToken::factory()->create([
+            'character_id' => $character->character_id,
+            'user_id' => $user->id,
+        ]));
+    }
+
+    /**
      * @param  string  $type
      * @param  array  $roles
+     * @param  array  $filters
      * @return \Seat\Web\Models\Squads\Squad
      */
-    private function createSquad(string $type, array $roles = []): Squad
+    private function createSquad(string $type, array $roles = [], array $filters = []): Squad
     {
         $squad = Squad::create([
             'name' => $type,
             'description' => 'Some description',
             'type' => $type,
-            'filters' => '{}',
+            'filters' => json_encode((object) $filters),
         ]);
 
         $squad->roles()->saveMany($roles);

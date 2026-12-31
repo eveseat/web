@@ -23,20 +23,22 @@
 namespace Seat\Web\Listeners;
 
 use Seat\Web\Events\AuthedCharacterFilterDataUpdate;
+use Seat\Web\Http\Scopes\SquadScope;
 use Seat\Web\Models\Squads\Squad;
 
 class AuthedCharacterFilterDataUpdatedSquads
 {
     public static function handle(AuthedCharacterFilterDataUpdate $event)
     {
-        $user = $event->token->user()->with('squads')->first();
+        $user = $event->token->user()->first();
         if (! $user)
             return;
 
-        $member_squads = $user->squads;
+        // this can run while the user is logged in, so include the squads he can't see
+        $member_squads = $user->squads()->withoutGlobalScope(SquadScope::class)->get();
 
         // retrieve all auto squads from which the user is not already a member.
-        $other_squads = Squad::where('type', 'auto')->whereDoesntHave('members', function ($query) use ($user) {
+        $other_squads = Squad::withoutGlobalScope(SquadScope::class)->whereIn('type', Squad::AUTO_TYPES)->whereDoesntHave('members', function ($query) use ($user) {
             $query->where('id', $user->id);
         })->get();
 

@@ -62,6 +62,9 @@
                 @case('hidden')
                   <span class="badge badge-dark">{{ ucfirst($squad->type) }}</span>
                   @break
+                @case('hidden-auto')
+                  <span class="badge badge-secondary">Hidden Auto</span>
+                  @break
                 @case('auto')
                   <span class="badge badge-info">{{ ucfirst($squad->type) }}</span>
                   @break
@@ -133,7 +136,7 @@
             </form>
           @endcan
         </div>
-        @if($squad->type != 'auto' && auth()->user()->name !== 'admin')
+        @if(! in_array($squad->type, $squad::AUTO_TYPES) && auth()->user()->name !== 'admin')
           <div class="card-footer">
             @if($squad->is_member)
               <form method="post" action="{{ route('seatcore::squads.members.leave', $squad) }}" id="form-leave">

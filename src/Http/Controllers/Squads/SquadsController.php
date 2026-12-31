@@ -79,7 +79,10 @@ class SquadsController extends Controller
         if (request()->ajax())
             return response()->json($squads);
 
-        return view('web::squads.list', compact('squads'));
+        // only admins and moderators of such a squad need the filter
+        $show_hidden_auto = Squad::ofType(['hidden-auto'])->exists();
+
+        return view('web::squads.list', compact('squads', 'show_hidden_auto'));
     }
 
     /**

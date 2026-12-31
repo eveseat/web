@@ -45,6 +45,13 @@ class Squad extends Model
     use Filterable, PurifiesHtml;
 
     /**
+     * Types which users join and leave on their own, based on the filters.
+     *
+     * @var string[]
+     */
+    const AUTO_TYPES = ['auto', 'hidden-auto'];
+
+    /**
      * @var array
      */
     protected $appends = [
@@ -126,7 +133,7 @@ class Squad extends Model
         });
 
         // invite members which are eligible according to new filters (only for auto squads)
-        if ($this->type == 'auto') {
+        if (in_array($this->type, self::AUTO_TYPES)) {
             $users = User::standard()
                 ->whereDoesntHave('squads', function (Builder $query) {
                     $query->where('id', $this->id);
@@ -148,7 +155,7 @@ class Squad extends Model
      * @throws InvalidFilterException
      */
     public static function recomputeAllSquadMemberships(): void {
-        Squad::where('type', 'auto')->get()->each(function (Squad $squad) {
+        Squad::whereIn('type', self::AUTO_TYPES)->get()->each(function (Squad $squad) {
             $squad->recomputeSquadMemberships();
         });
     }
