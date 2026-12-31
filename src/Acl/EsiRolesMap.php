@@ -71,7 +71,7 @@ class EsiRolesMap
             'corporation.asset_first_division',
         ],
         'Container_Take_2' => [
-            'corporation.asset_first_division',
+            'corporation.asset_second_division',
         ],
         'Container_Take_3' => [
             'corporation.asset_third_division',
@@ -90,7 +90,7 @@ class EsiRolesMap
         ],
         'Contract_Manager' => [
             'corporation.summary',
-            'corporation.contracts',
+            'corporation.contract',
         ],
         'Diplomat' => [
             'corporation.summary',
@@ -130,6 +130,7 @@ class EsiRolesMap
             'corporation.killmail',
             'corporation.security',
             'corporation.tracking',
+            'corporation.projects',
         ],
         'Junior_Accountant' => [
             'corporation.summary',
@@ -142,7 +143,7 @@ class EsiRolesMap
             'corporation.summary',
             'corporation.market',
         ],
-        'Project Manager' => [
+        'Project_Manager' => [
             'corporation.projects',
         ],
     ];
