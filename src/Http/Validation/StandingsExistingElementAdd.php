@@ -166,11 +166,11 @@ class StandingsExistingElementAdd extends FormRequest
             ];
         });
 
-        // collect at least user owned characters
-        $owned_range = auth()->user()->associatedCharacterIds();
+        // collect all characters ID, to match the corporations they are CEO of
+        $characters_range = $map->pluck('characters')->flatten()->toArray();
 
-        // collect all characters ID
-        $characters_range = array_merge($owned_range, $map->pluck('characters')->flatten()->toArray());
+        if (config('web.config.ceo_director_corporation_access', true))
+            $characters_range = array_merge($characters_range, auth()->user()->associatedCharacterIds());
 
         // collect all corporations ID
         $corporations_range = $map->pluck('corporations')->flatten()->toArray();

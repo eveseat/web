@@ -26,4 +26,7 @@ return [
 
     // whether CEOs and directors can see the characters of their corporation without a SeAT role
     'ceo_director_character_access' => filter_var(env('CEO_DIRECTOR_CHARACTER_ACCESS', true), FILTER_VALIDATE_BOOLEAN),
+
+    // whether CEOs and directors can see the pages of their corporation without a SeAT role
+    'ceo_director_corporation_access' => filter_var(env('CEO_DIRECTOR_CORPORATION_ACCESS', true), FILTER_VALIDATE_BOOLEAN),
 ];

@@ -108,21 +108,25 @@ class CorporationScope implements DataTableScope
             ];
         });
 
-        $owner_range = CorporationInfo::whereIn('ceo_id', auth()->user()->associatedCharacterIds())
-            ->select('corporation_id')->get()->pluck('corporation_id')->toArray();
-
         $corporations_range = $map->pluck('corporations')->flatten()->toArray();
 
         $alliances_range = CorporationInfo::whereIn('alliance_id', $map->pluck('alliances')->flatten()->toArray())
             ->select('corporation_id')->get()->pluck('corporation_id')->toArray();
 
-        $associated_corporations = auth()->user()->characters->load('affiliation')->pluck('affiliation.corporation_id')->values()->toArray();
-        $director_range = CorporationRole::whereIn('corporation_id', $associated_corporations)->whereIn('character_id', auth()->user()->associatedCharacterIds())
-            ->where('role', 'Director')->where('type', 'roles')
-            ->pluck('corporation_id')->values()->toArray();
-
         // merge all collected characters IDs in a single array and apply filter
-        $corporation_ids = array_merge($owner_range, $corporations_range, $alliances_range, $director_range);
+        $corporation_ids = array_merge($corporations_range, $alliances_range);
+
+        if (config('web.config.ceo_director_corporation_access', true)) {
+            $owner_range = CorporationInfo::whereIn('ceo_id', auth()->user()->associatedCharacterIds())
+                ->select('corporation_id')->get()->pluck('corporation_id')->toArray();
+
+            $associated_corporations = auth()->user()->characters->load('affiliation')->pluck('affiliation.corporation_id')->values()->toArray();
+            $director_range = CorporationRole::whereIn('corporation_id', $associated_corporations)->whereIn('character_id', auth()->user()->associatedCharacterIds())
+                ->where('role', 'Director')->where('type', 'roles')
+                ->pluck('corporation_id')->values()->toArray();
+
+            $corporation_ids = array_merge($corporation_ids, $owner_range, $director_range);
+        }
 
         return $query->whereIntegerInRaw($table . '.corporation_id', $corporation_ids);
     }

@@ -58,7 +58,8 @@ class CorporationPolicy extends AbstractEntityPolicy
         return $this->userHasPermission($user, $this->ability, function () use ($user, $corporation) {
 
             // in case the user is corporation CEO or Director
-            if ($this->isCeo($user, $corporation) || $this->isDirector($user, $corporation))
+            if (config('web.config.ceo_director_corporation_access', true)
+                && ($this->isCeo($user, $corporation) || $this->isDirector($user, $corporation)))
                 return true;
 
             // in case the user is owning a role in-game mapped to this ability
@@ -123,6 +124,11 @@ class CorporationPolicy extends AbstractEntityPolicy
     private function hasDelegatedPermission(User $user, CorporationInfo $corporation, string $ability): bool
     {
         $roles = $this->corporationRolesFrom($user, $corporation);
+
+        // CEOs and directors hold every in-game role, so none of them may count when their access is turned off
+        if (! config('web.config.ceo_director_corporation_access', true) && (in_array('Director', $roles)
+            || $this->isCeo($user, $corporation) || $this->isDirector($user, $corporation)))
+            return false;
 
         foreach ($roles as $name) {
             $element = EsiRolesMap::map()->get($name);
