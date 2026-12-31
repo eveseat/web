@@ -44,7 +44,7 @@
       <i class="fas fa-microscope"></i>
       Invention
     </button>
-    <button type="button" data-filter-field="activity" data-filter-value="11" class="btn btn-light dt-filters active">
+    <button type="button" data-filter-field="activity" data-filter-value="9" class="btn btn-light dt-filters active">
       <i class="fas fa-atom"></i>
       Reaction
     </button>
