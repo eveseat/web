@@ -22,6 +22,7 @@
 
 namespace Seat\Web\Observers;
 
+use Seat\Web\Http\Scopes\SquadScope;
 use Seat\Web\Models\Squads\SquadMember;
 use Seat\Web\Models\Squads\SquadRole;
 
@@ -49,9 +50,12 @@ class SquadMemberObserver
      */
     public function deleted(SquadMember $member)
     {
+        // the acting user may not see all squads of that member, but they still grant their roles
+        $squads = $member->user->squads()->withoutGlobalScope(SquadScope::class)->get();
+
         // retrieve roles from pivot that need to be removed
         $roles = SquadRole::where('squad_id', $member->squad_id)
-            ->whereNotIn('role_id', $member->user->squads->where('id', '<>', $member->squad_id)
+            ->whereNotIn('role_id', $squads->where('id', '<>', $member->squad_id)
                 ->map(function ($squad) {
                     return $squad->roles->pluck('id');
                 })->flatten()
