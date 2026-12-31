@@ -57,9 +57,13 @@ class CharacterPolicy extends AbstractEntityPolicy
 
         return $this->userHasPermission($user, $this->ability, function () use ($user, $character) {
 
-            // in case the user is owning requested character or is the CEO of it
-            if ($this->isOwner($user, $character) || $this->isValidSharingSession($character)
-                || $this->isCeo($user, $character) || $this->isDirector($user, $character))
+            // in case the user is owning requested character or it has been shared with them
+            if ($this->isOwner($user, $character) || $this->isValidSharingSession($character))
+                return true;
+
+            // in case the user is the CEO or a Director of its corporation
+            if (config('web.config.ceo_director_character_access', true)
+                && ($this->isCeo($user, $character) || $this->isDirector($user, $character)))
                 return true;
 
             // retrieve defined authorization for the requested user

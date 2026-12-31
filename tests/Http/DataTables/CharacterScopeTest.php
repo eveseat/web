@@ -105,6 +105,17 @@ class CharacterScopeTest extends TestCase
         $this->assertVisible($user, $expected);
     }
 
+    public function testCeoSeesOnlyOwnCharactersWhenTurnedOff()
+    {
+        config(['web.config.ceo_director_character_access' => false]);
+
+        $user = User::factory()->create();
+        $ceo = $this->ownedCharacter($user);
+        $this->corporationWithMembers(2, ['ceo_id' => $ceo->character_id]);
+
+        $this->assertVisible($user, collect([$ceo]));
+    }
+
     private function ownedCharacter(User $user): CharacterInfo
     {
         $character = CharacterInfo::factory()->create();

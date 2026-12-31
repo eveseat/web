@@ -178,6 +178,14 @@ class CharacterPolicyTest extends TestCase
 
             $scope_permission = sprintf('character.%s', $permission);
             $this->assertTrue($user->can($scope_permission, $corporation_member));
+
+            Redis::flushdb();
+            config(['web.config.ceo_director_character_access' => false]);
+
+            $this->assertFalse($user->can($scope_permission, $corporation_member));
+            $this->assertTrue($user->can($scope_permission, $ceo));
+
+            config(['web.config.ceo_director_character_access' => true]);
         }
     }
 
