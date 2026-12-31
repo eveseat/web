@@ -30,6 +30,7 @@ use Seat\Eveapi\Models\Character\CharacterAffiliation;
 use Seat\Eveapi\Models\Character\CharacterInfo;
 use Seat\Eveapi\Models\Character\CharacterRole;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
+use Seat\Eveapi\Models\Corporation\CorporationRole;
 use Seat\Eveapi\Models\RefreshToken;
 use Seat\Web\Acl\EsiRolesMap;
 use Seat\Web\Http\DataTables\Scopes\CorporationScope;
@@ -402,6 +403,63 @@ class CorporationPolicyTest extends TestCase
             Redis::flushdb();
 
             $this->assertSame(! in_array('Director', $roles), $user->can('corporation.journal', $corporation));
+        }
+    }
+
+    /**
+     * Test that only CEOs and directors keep access when in-game roles don't open corporation pages.
+     */
+    public function testInGameRolesWithoutAccess()
+    {
+        Event::fake();
+
+        foreach (['accountant', 'ceo', 'director from character', 'director from corporation'] as $case) {
+            $user = User::factory()->create();
+            $character = CharacterInfo::factory()->create();
+            $corporation = CorporationInfo::factory()->create($case == 'ceo' ? ['ceo_id' => $character->character_id] : []);
+
+            CharacterAffiliation::create([
+                'character_id'   => $character->character_id,
+                'corporation_id' => $corporation->corporation_id,
+            ]);
+
+            RefreshToken::factory()->create([
+                'character_id' => $character->character_id,
+                'user_id'      => $user->id,
+            ]);
+
+            if ($case == 'director from corporation')
+                CorporationRole::create([
+                    'corporation_id' => $corporation->corporation_id,
+                    'character_id'   => $character->character_id,
+                    'type'           => 'roles',
+                    'role'           => 'Director',
+                ]);
+            else
+                CharacterRole::create([
+                    'character_id' => $character->character_id,
+                    'role'         => $case == 'director from character' ? 'Director' : 'Accountant',
+                    'scope'        => 'roles',
+                ]);
+
+            // character roles don't name their corporation, so on their own they never make someone a director
+            // CEO and director access, in-game role access, expected result
+            $settings = [
+                [true, true, true],
+                [true, false, in_array($case, ['ceo', 'director from corporation'])],
+                [false, true, $case == 'accountant'],
+                [false, false, false],
+            ];
+
+            foreach ($settings as [$ceo_director, $ingame_role, $expected]) {
+                Redis::flushdb();
+                config([
+                    'web.config.ceo_director_corporation_access' => $ceo_director,
+                    'web.config.ingame_role_corporation_access' => $ingame_role,
+                ]);
+
+                $this->assertSame($expected, $user->can('corporation.journal', $corporation), $case);
+            }
         }
     }
 

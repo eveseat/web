@@ -29,4 +29,7 @@ return [
 
     // whether CEOs and directors can see the pages of their corporation without a SeAT role
     'ceo_director_corporation_access' => filter_var(env('CEO_DIRECTOR_CORPORATION_ACCESS', true), FILTER_VALIDATE_BOOLEAN),
+
+    // whether in-game roles, such as Accountant, open the matching pages of the corporation without a SeAT role
+    'ingame_role_corporation_access' => filter_var(env('INGAME_ROLE_CORPORATION_ACCESS', true), FILTER_VALIDATE_BOOLEAN),
 ];
