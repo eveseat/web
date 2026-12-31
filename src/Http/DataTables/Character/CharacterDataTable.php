@@ -81,7 +81,9 @@ class CharacterDataTable extends DataTable
     public function html()
     {
         return $this->builder()
-            ->postAjax()
+            ->postAjax([
+                'data' => 'function(d) { d.mine = $("#character-toggle .active").data("mine"); }',
+            ])
             ->columns($this->getColumns())
             ->addAction()
             ->orderBy(0, 'asc')
@@ -95,10 +97,15 @@ class CharacterDataTable extends DataTable
      */
     public function query()
     {
-        return CharacterInfo::with([
+        $query = CharacterInfo::with([
             'affiliation', 'affiliation.corporation', 'affiliation.alliance', 'affiliation.faction',
             'refresh_token',
         ])->select('character_infos.*');
+
+        if (request()->boolean('mine'))
+            $query->whereIntegerInRaw('character_infos.character_id', auth()->user()->associatedCharacterIds());
+
+        return $query;
     }
 
     /**

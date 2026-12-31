@@ -42,9 +42,16 @@ class CharacterController extends Controller
      */
     public function index(CharacterDataTable $dataTable)
     {
+        $own_characters = auth()->user()->associatedCharacterIds();
+
+        // the toggle is only useful to users who have characters and can see others too
+        $show_toggle = ! request()->ajax() && ! empty($own_characters) && (new CharacterScope)->apply(CharacterInfo::query())
+            ->whereIntegerNotInRaw('character_id', $own_characters)
+            ->exists();
+
         return $dataTable
             ->addScope(new CharacterScope)
-            ->render('web::character.list');
+            ->render('web::character.list', compact('show_toggle'));
     }
 
     /**
